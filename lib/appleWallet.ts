@@ -100,7 +100,14 @@ function formatVisit(ts?: number): string {
   }
 }
 
-export async function buildPkpass(customer: CustomerCard, card: LoyaltyCard, description?: string, broadcastMessage?: string, hideBranding?: boolean): Promise<Buffer> {
+export async function buildPkpass(
+  customer: CustomerCard,
+  card: LoyaltyCard,
+  description?: string,
+  broadcastMessage?: string,
+  hideBranding?: boolean,
+  shopLocation?: { lat: number; lng: number } | null
+): Promise<Buffer> {
   // Render the stamp grid as a strip image (big circles, up to 2 rows).
   const filled = Math.min(customer.currentStamps, card.totalSlots);
   const textColor = card.textColor || "#FFFFFF";
@@ -163,6 +170,14 @@ export async function buildPkpass(customer: CustomerCard, card: LoyaltyCard, des
   );
 
   pass.type = "storeCard";
+  // Near the shop, iPhones show the pass on the lock screen with this line (a quiet
+  // suggestion, not a buzz). Apple's advice: say why it matters to THIS holder, not
+  // the business name (the pass already shows it). Not for a voided pass.
+  if (shopLocation && card.isActive !== false) {
+    const left = card.totalSlots - Math.min(customer.currentStamps, card.totalSlots);
+    const relevantText = left <= 0 ? "¡Tu premio te espera! Pídelo hoy 🎁" : left === 1 ? "Te falta 1 sello para tu premio" : `Te faltan ${left} sellos para tu premio`;
+    pass.setLocations({ latitude: shopLocation.lat, longitude: shopLocation.lng, relevantText });
+  }
   pass.headerFields.push({
     key: "count",
     label: "SELLOS",

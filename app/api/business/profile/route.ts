@@ -10,8 +10,9 @@ import { syncAllGooglePasses } from "@/lib/googleNotify";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Update the business brand: logo + description. Re-syncs existing passes so the
-// new logo/description flow through (cards without their own logo use this one).
+// Update the business brand: logo, description, shop location. Each is changed only
+// when sent. Re-syncs existing passes so the change flows through (cards without
+// their own logo use this one; the location makes iPhones surface the pass nearby).
 export async function POST(req: Request) {
   try {
     const session = await authenticate(req);
@@ -21,9 +22,21 @@ export async function POST(req: Request) {
     if (!business) return NextResponse.json({ error: "Primero crea tu negocio." }, { status: 400 });
 
     const body = await req.json().catch(() => ({}));
-    const update: { description: string; logoPng?: string } = {
-      description: String(body.description || "").trim().slice(0, 240),
-    };
+    const update: { description?: string; logoPng?: string; shopLocation?: { lat: number; lng: number } | null } = {};
+    if ("description" in body) update.description = String(body.description || "").trim().slice(0, 240);
+
+    // Shop location: {lat, lng} sets it, null clears it.
+    if ("shopLocation" in body) {
+      if (body.shopLocation === null) {
+        update.shopLocation = null;
+      } else {
+        const lat = Number(body.shopLocation?.lat);
+        const lng = Number(body.shopLocation?.lng);
+        const valid = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
+        if (!valid) return NextResponse.json({ error: "Ubicación inválida." }, { status: 400 });
+        update.shopLocation = { lat, lng };
+      }
+    }
 
     // Optional logo: a small PNG data URL → base64. "" clears it.
     if (typeof body.logo === "string") {
@@ -60,7 +73,7 @@ export async function POST(req: Request) {
       console.error("[profile] google sync:", e);
     }
 
-    return NextResponse.json({ ok: true, description: update.description, logoPng: update.logoPng });
+    return NextResponse.json({ ok: true, description: update.description, logoPng: update.logoPng, shopLocation: update.shopLocation });
   } catch (e: unknown) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Error del servidor" }, { status: 500 });
   }

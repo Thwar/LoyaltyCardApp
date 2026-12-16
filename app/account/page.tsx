@@ -9,6 +9,7 @@ import { PageLoader } from "@/components/PageLoader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmBar } from "@/components/ConfirmBar";
 import { effectivePlan, getPlan, type PlanId } from "@/lib/plans";
+import { parseLatLng } from "@/lib/geo";
 
 // Read an image file and downscale to a small PNG data URL (keeps uploads tiny).
 function fileToPng(file: File, max = 480): Promise<string> {
@@ -59,6 +60,10 @@ export default function AccountPage() {
   const [logo, setLogo] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [shopLocation, setShopLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationInput, setLocationInput] = useState("");
+  const [locating, setLocating] = useState(false);
+  const [savingLocation, setSavingLocation] = useState(false);
   const [plan, setPlan] = useState<PlanId | undefined>(undefined);
   const [planExpiresAt, setPlanExpiresAt] = useState<number | null>(null);
   const [resetting, setResetting] = useState(false);
@@ -89,6 +94,7 @@ export default function AccountPage() {
           setName(json.business.name || "");
           setDescription(json.business.description || "");
           setLogo(json.business.logoPng ? `data:image/png;base64,${json.business.logoPng}` : null);
+          setShopLocation(json.business.shopLocation ?? null);
           setPlan(json.business.plan);
           setPlanExpiresAt(json.business.planExpiresAt ?? null);
         }
@@ -136,6 +142,46 @@ export default function AccountPage() {
     setSavingProfile(false);
     if (!res.ok) return setErr(json.error || "No se pudo guardar.");
     setMsg("Guardado.");
+  }
+
+  async function saveLocation(loc: { lat: number; lng: number } | null) {
+    setErr("");
+    setMsg("");
+    setSavingLocation(true);
+    const res = await authedFetch("/api/business/profile", { method: "POST", body: JSON.stringify({ shopLocation: loc }) });
+    const json = await res.json().catch(() => ({}));
+    setSavingLocation(false);
+    if (!res.ok) return setErr(json.error || "No se pudo guardar la ubicación.");
+    setShopLocation(loc);
+    setLocationInput("");
+    setMsg(loc ? "Ubicación guardada. Las tarjetas de tus caseros se actualizan solas." : "Ubicación quitada.");
+  }
+
+  function useCurrentLocation() {
+    if (!navigator.geolocation) return setErr("Tu navegador no permite obtener la ubicación.");
+    setErr("");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        saveLocation({ lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) });
+      },
+      () => {
+        setLocating(false);
+        setErr("No pudimos obtener tu ubicación. Revisa el permiso de ubicación o pega un enlace de Google Maps.");
+      },
+      { enableHighAccuracy: true, timeout: 15000 }
+    );
+  }
+
+  function saveTypedLocation() {
+    const loc = parseLatLng(locationInput);
+    if (!loc) {
+      return setErr(
+        "No encontramos coordenadas. Abre tu local en Google Maps en la computadora y copia el enlace completo de la barra de direcciones, o escribe las coordenadas (ej: -17.7833, -63.1821)."
+      );
+    }
+    saveLocation(loc);
   }
 
   async function resetPassword() {
@@ -340,6 +386,58 @@ export default function AccountPage() {
             <button className="btn btn-primary" onClick={saveProfile} disabled={savingProfile || !hasBusiness}>
               {savingProfile ? "Guardando…" : "Guardar logo y descripción"}
             </button>
+          </div>
+
+          <div className="card mt">
+            <h3 style={{ fontSize: 18, marginTop: 0 }}>Ubicación del local</h3>
+            <p className="muted" style={{ marginTop: 0, fontSize: 13, lineHeight: 1.45 }}>
+              Cuando un casero con iPhone pasa cerca de tu local, su tarjeta aparece en la pantalla de bloqueo con un recordatorio
+              como «Te faltan 2 sellos para tu premio». Funciona en todos los planes.
+            </p>
+            {shopLocation ? (
+              <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
+                <span style={{ fontWeight: 600 }}>
+                  📍 {shopLocation.lat.toFixed(5)}, {shopLocation.lng.toFixed(5)}
+                </span>
+                <a
+                  className="btn btn-sm btn-outline"
+                  style={{ width: "auto" }}
+                  href={`https://www.google.com/maps?q=${shopLocation.lat},${shopLocation.lng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Ver en el mapa
+                </a>
+                <button className="btn btn-sm btn-ghost" style={{ width: "auto" }} onClick={() => saveLocation(null)} disabled={savingLocation}>
+                  Quitar
+                </button>
+              </div>
+            ) : (
+              <p className="muted" style={{ fontSize: 13 }}>Aún no configuraste la ubicación.</p>
+            )}
+            <button className="btn btn-primary" onClick={useCurrentLocation} disabled={locating || savingLocation || !hasBusiness}>
+              {locating ? "Buscando ubicación…" : "📍 Usar mi ubicación actual"}
+            </button>
+            <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+              Hazlo estando dentro de tu local. O pega un enlace de Google Maps o las coordenadas:
+            </p>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <input
+                className="input"
+                style={{ flex: "1 1 220px" }}
+                value={locationInput}
+                onChange={(e) => setLocationInput(e.target.value)}
+                placeholder="https://www.google.com/maps/… o -17.7833, -63.1821"
+              />
+              <button
+                className="btn btn-outline"
+                style={{ width: "auto" }}
+                onClick={saveTypedLocation}
+                disabled={!locationInput.trim() || savingLocation || !hasBusiness}
+              >
+                Guardar
+              </button>
+            </div>
           </div>
         </>
       )}
