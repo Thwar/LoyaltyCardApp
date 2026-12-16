@@ -225,6 +225,8 @@ function PlanModal({ biz, onClose, onSaved }: { biz: BizRow; onClose: () => void
   const [expiresAt, setExpiresAt] = useState<number | null>(biz.planExpiresAt);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [notify, setNotify] = useState(false);
+  const [sentTo, setSentTo] = useState("");
 
   const paid = plan !== "gratis";
 
@@ -233,12 +235,16 @@ function PlanModal({ biz, onClose, onSaved }: { biz: BizRow; onClose: () => void
     setErr("");
     const res = await authedFetch(`/api/admin/business/${biz.id}`, {
       method: "PATCH",
-      body: JSON.stringify({ plan, planExpiresAt: paid ? expiresAt : null }),
+      body: JSON.stringify({ plan, planExpiresAt: paid ? expiresAt : null, notifyOwner: paid && notify }),
     });
     const json = await res.json();
     setBusy(false);
-    if (res.ok) onSaved();
-    else setErr(json.error || "No se pudo guardar.");
+    if (!res.ok) setErr(json.error || "No se pudo guardar.");
+    else if (json.emailError) {
+      setNotify(false);
+      setErr(`Plan guardado, pero el correo no se envió: ${json.emailError}`);
+    } else if (json.emailedTo) setSentTo(json.emailedTo);
+    else onSaved();
   }
 
   return (
@@ -290,9 +296,30 @@ function PlanModal({ biz, onClose, onSaved }: { biz: BizRow; onClose: () => void
           </div>
         )}
 
-        <button className="btn btn-primary mt" onClick={save} disabled={busy}>
-          {busy ? "Guardando…" : "Guardar plan"}
-        </button>
+        {paid && !sentTo && (
+          <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer", margin: "4px 0" }}>
+            <input
+              type="checkbox"
+              checked={notify}
+              onChange={(e) => setNotify(e.target.checked)}
+              style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+            />
+            <span style={{ fontSize: 14, lineHeight: 1.45 }}>Notificar al dueño por correo</span>
+          </label>
+        )}
+
+        {sentTo ? (
+          <>
+            <div className="success-box mt">Plan guardado. Correo enviado a {sentTo}.</div>
+            <button className="btn btn-primary mt" onClick={onSaved}>
+              Listo
+            </button>
+          </>
+        ) : (
+          <button className="btn btn-primary mt" onClick={save} disabled={busy}>
+            {busy ? "Guardando…" : "Guardar plan"}
+          </button>
+        )}
       </div>
     </div>
   );
