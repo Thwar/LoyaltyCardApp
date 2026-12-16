@@ -69,6 +69,11 @@ export interface LoyaltyCard {
   stampMessage?: string; // sent on each new stamp
   completeMessage?: string; // sent when the card fills up
   redeemMessage?: string; // sent when the reward is redeemed
+  almostMessage?: string; // automatic reminder: 1 stamp left (paid plans can customize)
+  missYouMessage?: string; // automatic reminder: hasn't come back in a while (paid plans can customize)
+  autoReminders?: boolean; // daily automatic reminders (see lib/reminderRules.ts); absent = on
+  missYouDays?: number; // days without a visit before "te extrañamos"; absent = 30
+  stampCooldownHours?: number; // min hours between counter stamps on the same card; absent/0 = no wait
   cardColor: string;
   textColor?: string;
   stampShape?: StampShape; // stamp icon shape (paid plans); default circle
@@ -98,6 +103,9 @@ export interface CustomerCard {
   welcomeNotified?: boolean; // Apple: welcome notification sent on first device registration
   createdAt?: number;
   lastStampDate?: number;
+  lastCounterStampAt?: number; // last stamp given at the counter (stamp cooldown); welcome/referral stamps don't set it
+  lastReminderAt?: number; // last automatic reminder sent (see lib/reminderRules.ts)
+  lastReminderKind?: "almost" | "missYou";
   marketingConsent?: boolean; // opted in (join-form checkbox) to share contact info for marketing
   referredBy?: string; // the customerCard id that referred this customer (referral program)
   referralRewarded?: boolean; // true once the referrer was paid out (on this customer's first real stamp)

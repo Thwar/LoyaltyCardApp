@@ -7,6 +7,7 @@ import { notifyAllCustomerPasses } from "@/lib/appleNotify";
 import { syncAllGooglePasses } from "@/lib/googleNotify";
 import { pushMemberPass } from "@/lib/membershipWallet";
 import { sendPlanActivatedEmail } from "@/lib/planEmail";
+import { getMembershipProgramByBusiness } from "@/lib/serverData";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,9 +36,11 @@ export async function GET(req: Request, ctx: Ctx) {
   if (!bizDoc.exists) return NextResponse.json({ error: "Negocio no encontrado." }, { status: 404 });
   const business = { id, ...(bizDoc.data() as Omit<Business, "id">) };
 
-  const [cardSnap, custSnap] = await Promise.all([
+  const [cardSnap, custSnap, program, memberSnap] = await Promise.all([
     db.collection(COLLECTIONS.LOYALTY_CARDS).where("businessId", "==", id).get(),
     db.collection(COLLECTIONS.CUSTOMER_CARDS).where("businessId", "==", id).get(),
+    getMembershipProgramByBusiness(id),
+    db.collection(COLLECTIONS.MEMBERS).where("businessId", "==", id).get(),
   ]);
 
   let ownerEmail = business.ownerEmail ?? null;
@@ -56,10 +59,18 @@ export async function GET(req: Request, ctx: Ctx) {
     .map((d) => ({ id: d.id, ...(d.data() as Omit<CustomerCard, "id">) }))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
+  // VIP members of the business's current program (god mode can renew them).
+  const members = memberSnap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as Omit<Member, "id">) }))
+    .filter((m) => !program || m.programId === program.id)
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
   return NextResponse.json({
     business: { ...business, ownerEmail, effectivePlan: effectivePlan(business).id },
     cards,
     customers,
+    program,
+    members,
   });
 }
 

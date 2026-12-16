@@ -6,6 +6,9 @@ export const NOTIF_DEFAULTS = {
   stamp: "¡Nuevo sello! Llevas {sellos}/{total}.",
   complete: "¡Tarjeta completa ({sellos}/{total})! Ya puedes canjear tu recompensa 🎁",
   redeem: "🎁 ¡Recompensa canjeada! Tu tarjeta se reinició.",
+  // Automatic reminders (sent by the daily cron, see lib/reminderRules.ts).
+  almost: "¡Estás a 1 sello de tu premio! Te esperamos pronto 😊",
+  missYou: "¡Te extrañamos! Tu tarjeta va {sellos}/{total}. Vuelve pronto 💛",
 };
 
 export function renderNotif(template: string, sellos: number, total: number): string {

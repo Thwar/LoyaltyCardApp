@@ -7,6 +7,8 @@ import { getClientAuth } from "@/lib/firebaseClient";
 import { authedFetch } from "@/lib/clientApi";
 import { PageLoader } from "@/components/PageLoader";
 import { PLANS, type PlanId } from "@/lib/plans";
+import { MembersList, MemberModal } from "@/components/dashboard/membership/MembersList";
+import type { Member, MembershipProgram } from "@/lib/types";
 
 interface BizRow {
   id: string;
@@ -18,11 +20,58 @@ interface BizRow {
   storedPlan: string;
   planExpiresAt: number | null;
   expired: boolean;
-  stats: { clients: number; cards: number; memberships: number; redemptions: number; stampsGiven: number };
+  lastActivityAt: number | null;
+  stats: {
+    clients: number;
+    cards: number;
+    memberships: number;
+    redemptions: number;
+    stampsGiven: number;
+    stamps30d: number;
+    visits30d: number;
+    vipMembers: number;
+  };
 }
 interface Overview {
-  totals: { businesses: number; clients: number; memberships: number; cards: number; stamps: number; rewards: number; appleRegistrations: number };
+  totals: {
+    businesses: number;
+    paid: number;
+    active30d: number;
+    clients: number;
+    memberships: number;
+    vipMembers: number;
+    cards: number;
+    stamps: number;
+    visits: number;
+    rewards: number;
+    appleRegistrations: number;
+  };
   businesses: BizRow[];
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+type Filter = "todos" | "pagados" | "porVencer" | "vencidos" | "inactivos";
+const FILTERS: { id: Filter; label: string; test: (b: BizRow) => boolean }[] = [
+  { id: "todos", label: "Todos", test: () => true },
+  { id: "pagados", label: "Pagados", test: (b) => b.plan !== "gratis" },
+  {
+    id: "porVencer",
+    label: "Vencen en 7 días",
+    test: (b) => b.plan !== "gratis" && !!b.planExpiresAt && b.planExpiresAt - Date.now() <= 7 * DAY,
+  },
+  { id: "vencidos", label: "Vencidos", test: (b) => b.expired },
+  { id: "inactivos", label: "Sin actividad 30 días", test: (b) => (b.lastActivityAt || 0) < Date.now() - 30 * DAY },
+];
+
+// "hoy", "hace 3 días", or a date for anything older than a month.
+function fmtAgo(ts?: number | null): string {
+  if (!ts) return "nunca";
+  const days = Math.floor((Date.now() - ts) / DAY);
+  if (days <= 0) return "hoy";
+  if (days === 1) return "ayer";
+  if (days < 30) return `hace ${days} días`;
+  return fmtDate(ts);
 }
 
 function fmtDate(ts?: number | null): string {
@@ -42,6 +91,8 @@ export default function AdminPage() {
   const [err, setErr] = useState("");
   const [tab, setTab] = useState<"negocios" | "datos">("negocios");
   const [data, setData] = useState<Overview | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("todos");
 
   const [planFor, setPlanFor] = useState<BizRow | null>(null);
   const [deleteFor, setDeleteFor] = useState<BizRow | null>(null);
@@ -105,6 +156,11 @@ export default function AdminPage() {
   }
 
   const t = data?.totals;
+  const q = query.trim().toLowerCase();
+  const filterTest = FILTERS.find((f) => f.id === filter)!.test;
+  const shown = (data?.businesses || []).filter(
+    (b) => filterTest(b) && (!q || (b.name || "").toLowerCase().includes(q) || (b.ownerEmail || "").toLowerCase().includes(q))
+  );
 
   return (
     <div className="container container-wide">
@@ -155,20 +211,47 @@ export default function AdminPage() {
           {t && (
             <div className="stat-grid mt">
               <StatCard label="Negocios" value={t.businesses} />
+              <StatCard label="Pagados" value={t.paid} />
+              <StatCard label="Activos (30 días)" value={t.active30d} />
               <StatCard label="Clientes" value={t.clients} />
+              <StatCard label="Miembros VIP" value={t.vipMembers} />
               <StatCard label="Tarjetas" value={t.cards} />
               <StatCard label="Sellos" value={t.stamps} />
+              <StatCard label="Visitas VIP" value={t.visits} />
               <StatCard label="Recompensas" value={t.rewards} />
               <StatCard label="Pases Apple" value={t.appleRegistrations} />
             </div>
           )}
 
           <div className="card mt">
-            <h3 style={{ fontSize: 18, marginTop: 0 }}>Negocios ({data?.businesses.length || 0})</h3>
+            <h3 style={{ fontSize: 18, marginTop: 0 }}>
+              Negocios ({shown.length}
+              {shown.length !== (data?.businesses.length || 0) ? ` de ${data?.businesses.length || 0}` : ""})
+            </h3>
+            <input
+              className="input"
+              placeholder="Buscar por nombre o correo…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <div className="row" style={{ gap: 6, flexWrap: "wrap", margin: "10px 0" }}>
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  className={`btn btn-sm ${filter === f.id ? "btn-primary" : "btn-outline"}`}
+                  style={{ width: "auto" }}
+                  onClick={() => setFilter(f.id)}
+                >
+                  {f.label} ({(data?.businesses || []).filter(f.test).length})
+                </button>
+              ))}
+            </div>
             {!data?.businesses.length ? (
               <p className="muted">Aún no hay negocios registrados.</p>
+            ) : !shown.length ? (
+              <p className="muted">Ningún negocio coincide.</p>
             ) : (
-              data.businesses.map((b) => (
+              shown.map((b) => (
                 <div key={b.id} className="biz-row">
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
@@ -180,8 +263,15 @@ export default function AdminPage() {
                       {b.ownerEmail || "sin correo"} · {b.stats.clients} clientes · {b.stats.cards} tarjeta(s)
                       {b.planExpiresAt ? ` · vence ${fmtDate(b.planExpiresAt)}` : ""}
                     </div>
+                    <div className="muted" style={{ fontSize: 13 }}>
+                      Última actividad: {fmtAgo(b.lastActivityAt)} · {b.stats.stamps30d} sellos
+                      {b.stats.vipMembers ? ` · ${b.stats.visits30d} visitas VIP` : ""} en 30 días
+                    </div>
                   </div>
                   <div className="row" style={{ width: "auto", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                    <button className="btn btn-sm btn-outline" style={{ width: "auto" }} onClick={() => setPlanFor(b)}>
+                      {b.storedPlan !== "gratis" ? "Renovar" : "Activar plan"}
+                    </button>
                     <button className="btn btn-sm btn-outline" style={{ width: "auto" }} onClick={() => setDetailFor(b)}>
                       Ver
                     </button>
@@ -214,8 +304,8 @@ function StatCard({ label, value }: { label: string; value: number }) {
 }
 
 /* ---------- Set plan + expiration ---------- */
-function addMonths(months: number): number {
-  const d = new Date();
+function addMonths(months: number, from: number = Date.now()): number {
+  const d = new Date(from);
   d.setMonth(d.getMonth() + months);
   return d.getTime();
 }
@@ -229,6 +319,10 @@ function PlanModal({ biz, onClose, onSaved }: { biz: BizRow; onClose: () => void
   const [sentTo, setSentTo] = useState("");
 
   const paid = plan !== "gratis";
+  // Renewing the same plan early stacks on top of the days already paid for;
+  // a new/changed or lapsed plan starts counting from today.
+  const stacking = plan === biz.storedPlan && !!biz.planExpiresAt && biz.planExpiresAt > Date.now();
+  const renewFrom = stacking ? biz.planExpiresAt! : Date.now();
 
   async function save() {
     setBusy(true);
@@ -275,7 +369,7 @@ function PlanModal({ biz, onClose, onSaved }: { biz: BizRow; onClose: () => void
             <label>Vence</label>
             <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
               {[1, 3, 6, 12].map((m) => (
-                <button key={m} type="button" className="btn btn-sm btn-outline" style={{ width: "auto" }} onClick={() => setExpiresAt(addMonths(m))}>
+                <button key={m} type="button" className="btn btn-sm btn-outline" style={{ width: "auto" }} onClick={() => setExpiresAt(addMonths(m, renewFrom))}>
                   +{m} mes{m > 1 ? "es" : ""}
                 </button>
               ))}
@@ -291,6 +385,9 @@ function PlanModal({ biz, onClose, onSaved }: { biz: BizRow; onClose: () => void
               onChange={(e) => setExpiresAt(e.target.value ? new Date(e.target.value + "T23:59:59").getTime() : null)}
             />
             <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>
+              {stacking
+                ? `Los botones suman desde el vencimiento actual (${fmtDate(renewFrom)}). `
+                : "Los botones suman desde hoy. "}
               {expiresAt ? `Vence el ${fmtDate(expiresAt)}.` : "Sin fecha de vencimiento."}
             </p>
           </div>
@@ -386,6 +483,8 @@ interface Detail {
   business: Record<string, unknown> & { ownerEmail?: string | null };
   cards: { id: string; rewardDescription?: string; totalSlots?: number; isActive?: boolean; cardColor?: string }[];
   customers: { id: string; customerName?: string; customerEmail?: string; customerPhone?: string; currentStamps?: number; cardCode?: string; rewardsRedeemed?: number; createdAt?: number }[];
+  program: MembershipProgram | null;
+  members: Member[];
 }
 
 function DetailPanel({
@@ -406,6 +505,7 @@ function DetailPanel({
   const [bizTab, setBizTab] = useState<"general" | "mensajeria">("general");
   const [resetBusy, setResetBusy] = useState(false);
   const [resetMsg, setResetMsg] = useState("");
+  const [memberFor, setMemberFor] = useState<Member | null>(null);
 
   const loadDetail = useCallback(() => {
     authedFetch(`/api/admin/business/${biz.id}`)
@@ -438,6 +538,15 @@ function DetailPanel({
 
   return (
     <div className="card mt">
+      {memberFor && detail?.program && (
+        <MemberModal
+          member={memberFor}
+          program={detail.program}
+          endpoint="/api/admin/member"
+          onChanged={loadDetail}
+          onClose={() => setMemberFor(null)}
+        />
+      )}
       <div className="row spread" style={{ alignItems: "center", marginBottom: 12 }}>
         <button className="btn btn-sm btn-ghost" style={{ width: "auto" }} onClick={onBack}>
           ← Volver
@@ -492,8 +601,22 @@ function DetailPanel({
               <span style={{ fontWeight: 600 }}>{biz.stats.clients}</span>
             </div>
             <div className="detail-row">
+              <span className="muted">Última actividad</span>
+              <span style={{ fontWeight: 600 }}>{fmtAgo(biz.lastActivityAt)}</span>
+            </div>
+            <div className="detail-row">
               <span className="muted">Sellos otorgados</span>
               <span style={{ fontWeight: 600 }}>{biz.stats.stampsGiven}</span>
+            </div>
+            <div className="detail-row">
+              <span className="muted">Sellos (30 días)</span>
+              <span style={{ fontWeight: 600 }}>{biz.stats.stamps30d}</span>
+            </div>
+            <div className="detail-row">
+              <span className="muted">Miembros VIP · visitas (30 días)</span>
+              <span style={{ fontWeight: 600 }}>
+                {biz.stats.vipMembers} · {biz.stats.visits30d}
+              </span>
             </div>
             <div className="detail-row">
               <span className="muted">Recompensas canjeadas</span>
@@ -536,6 +659,19 @@ function DetailPanel({
                 </div>
               ))}
               {detail.customers.length > 50 && <p className="muted mt">…y {detail.customers.length - 50} más</p>}
+
+              {detail.program && (
+                <>
+                  <h4 style={{ margin: "16px 0 6px", fontSize: 13, textTransform: "uppercase", letterSpacing: 0.5, color: "var(--text-secondary)" }}>
+                    Miembros VIP · {detail.program.name} ({detail.members.length})
+                  </h4>
+                  {detail.members.length === 0 ? (
+                    <p className="muted">Aún no tiene socios.</p>
+                  ) : (
+                    <MembersList members={detail.members} onSelect={setMemberFor} />
+                  )}
+                </>
+              )}
             </>
           )}
         </>

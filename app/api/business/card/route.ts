@@ -9,6 +9,8 @@ import { getBusinessByOwner, getLoyaltyCard, getLoyaltyCardsByBusiness } from "@
 import { effectivePlan } from "@/lib/plans";
 import { notifyAllCustomerPasses } from "@/lib/appleNotify";
 import { syncAllGooglePasses } from "@/lib/googleNotify";
+import { MISS_YOU_CHOICES, DEFAULT_MISS_YOU_DAYS } from "@/lib/reminderRules";
+import { COOLDOWN_CHOICES } from "@/lib/theme";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,6 +49,13 @@ export async function POST(req: Request) {
     const stampMessage = notif(body.stampMessage);
     const completeMessage = notif(body.completeMessage);
     const redeemMessage = notif(body.redeemMessage);
+    const almostMessage = notif(body.almostMessage);
+    const missYouMessage = notif(body.missYouMessage);
+
+    // Automatic reminders (all plans) + stamp cooldown (all plans), clamped to the offered choices.
+    const autoReminders = body.autoReminders !== false;
+    const missYouDays = MISS_YOU_CHOICES.includes(Number(body.missYouDays)) ? Number(body.missYouDays) : DEFAULT_MISS_YOU_DAYS;
+    const stampCooldownHours = COOLDOWN_CHOICES.includes(Number(body.stampCooldownHours)) ? Number(body.stampCooldownHours) : 0;
 
     if (!Number.isFinite(totalSlots) || totalSlots < CARD_DEFAULTS.MIN_SLOTS || totalSlots > CARD_DEFAULTS.MAX_SLOTS) {
       return NextResponse.json(
@@ -82,6 +91,11 @@ export async function POST(req: Request) {
       stampMessage,
       completeMessage,
       redeemMessage,
+      almostMessage,
+      missYouMessage,
+      autoReminders,
+      missYouDays,
+      stampCooldownHours,
       cardColor,
       textColor,
       stampShape,

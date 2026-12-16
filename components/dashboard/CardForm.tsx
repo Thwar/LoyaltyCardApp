@@ -4,7 +4,8 @@ import { Lock } from "lucide-react";
 import { authedFetch } from "@/lib/clientApi";
 import { CardPreview } from "@/components/CardPreview";
 import { normalizeHex, fileToResizedPng } from "@/components/dashboard/shared";
-import { CARD_COLOR_CHOICES, CARD_DEFAULTS } from "@/lib/theme";
+import { CARD_COLOR_CHOICES, CARD_DEFAULTS, COOLDOWN_CHOICES } from "@/lib/theme";
+import { ALMOST_AFTER_DAYS, DEFAULT_MISS_YOU_DAYS, MISS_YOU_CHOICES } from "@/lib/reminderRules";
 import { STAMP_SHAPES, STAMP_ICONS } from "@/lib/stampShapes";
 import { NOTIF_DEFAULTS } from "@/lib/notifications";
 import type { BarcodeType, LoyaltyCard, StampShape } from "@/lib/types";
@@ -68,6 +69,14 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
   const [stampMessage, setStampMessage] = useState(existing?.stampMessage || NOTIF_DEFAULTS.stamp);
   const [completeMessage, setCompleteMessage] = useState(existing?.completeMessage || NOTIF_DEFAULTS.complete);
   const [redeemMessage, setRedeemMessage] = useState(existing?.redeemMessage || NOTIF_DEFAULTS.redeem);
+  const [almostMessage, setAlmostMessage] = useState(existing?.almostMessage || NOTIF_DEFAULTS.almost);
+  const [missYouMessage, setMissYouMessage] = useState(existing?.missYouMessage || NOTIF_DEFAULTS.missYou);
+  const [autoReminders, setAutoReminders] = useState(existing?.autoReminders !== false);
+  const [missYouDays, setMissYouDays] = useState(existing?.missYouDays ?? DEFAULT_MISS_YOU_DAYS);
+  // Existing cards saved before the cooldown existed keep "no wait"; new cards start at 1 h.
+  const [stampCooldownHours, setStampCooldownHours] = useState(
+    existing ? existing.stampCooldownHours ?? 0 : CARD_DEFAULTS.DEFAULT_COOLDOWN_HOURS,
+  );
   const [formTab, setFormTab] = useState<"tarjeta" | "notificaciones">("tarjeta");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -85,6 +94,11 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
         stampMessage: stampMessage.trim(),
         completeMessage: completeMessage.trim(),
         redeemMessage: redeemMessage.trim(),
+        almostMessage: almostMessage.trim(),
+        missYouMessage: missYouMessage.trim(),
+        autoReminders,
+        missYouDays,
+        stampCooldownHours,
         cardColor,
         textColor,
         stampShape,
@@ -173,6 +187,21 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
                   </p>
                 </>
               )}
+            </div>
+
+            <div className="field">
+              <label>Espera entre sellos</label>
+              <select className="input" value={stampCooldownHours} onChange={(e) => setStampCooldownHours(Number(e.target.value))}>
+                {COOLDOWN_CHOICES.map((h) => (
+                  <option key={h} value={h}>
+                    {h === 0 ? "Sin espera" : h === 24 ? "1 día" : `${h} hora${h > 1 ? "s" : ""}`}
+                  </option>
+                ))}
+              </select>
+              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                Evita sellos repetidos: la misma tarjeta no puede recibir otro sello hasta que pase este tiempo. Si una compra
+                vale varios sellos, súmalos en un solo escaneo.
+              </p>
             </div>
 
             <div className="field">
@@ -313,6 +342,35 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
               </p>
             </div>
 
+            <div className="field">
+              <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={autoReminders}
+                  onChange={(e) => setAutoReminders(e.target.checked)}
+                  style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+                />
+                <span>Recordatorios automáticos</span>
+              </label>
+              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                Le recordamos al casero que vuelva, sin que hagas nada: cuando le falta 1 sello y lleva {ALMOST_AFTER_DAYS} días sin
+                venir, y cuando lleva un tiempo sin visitarte. Máximo 2 recordatorios entre visitas. Disponible en todos los planes.
+              </p>
+              {autoReminders && (
+                <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
+                  <span style={{ fontSize: 14 }}>«Te extrañamos» después de</span>
+                  <select className="input" style={{ width: "auto" }} value={missYouDays} onChange={(e) => setMissYouDays(Number(e.target.value))}>
+                    {MISS_YOU_CHOICES.map((d) => (
+                      <option key={d} value={d}>
+                        {d} días
+                      </option>
+                    ))}
+                  </select>
+                  <span style={{ fontSize: 14 }}>sin venir</span>
+                </div>
+              )}
+            </div>
+
             {!planInfo.paid && (
               <p className="muted" style={{ fontSize: 12, margin: "0 0 14px", display: "inline-flex", alignItems: "center", gap: 6 }}>
                 <Lock size={13} aria-hidden /> Personaliza los mensajes de sellos y recompensa con el plan Café o Negocio.
@@ -324,7 +382,13 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
                 { label: "Notificación de nuevo sello", val: stampMessage, set: setStampMessage },
                 { label: "Notificación de tarjeta completa", val: completeMessage, set: setCompleteMessage },
                 { label: "Notificación de recompensa canjeada", val: redeemMessage, set: setRedeemMessage },
-              ] as const
+                ...(autoReminders
+                  ? [
+                      { label: "Recordatorio: le falta 1 sello", val: almostMessage, set: setAlmostMessage },
+                      { label: "Recordatorio: te extrañamos", val: missYouMessage, set: setMissYouMessage },
+                    ]
+                  : []),
+              ]
             ).map((f) => (
               <div className="field" key={f.label}>
                 <label>{f.label}</label>
