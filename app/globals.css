@@ -357,12 +357,26 @@ select.input {
   color: #4527a0;
 }
 
+/* The tab bar must never be wider than the screen: an overflowing row makes the
+   whole page wider than the viewport, and iOS Safari then zooms the page out so
+   every other panel stops filling the screen. Tabs that still don't fit (the
+   narrowest phones) scroll sideways inside the bar instead. */
 .tabs {
   display: flex;
   gap: 4px;
   border-bottom: 1px solid var(--border);
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 .tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
   background: none;
   border: none;
   border-bottom: 2px solid transparent;
@@ -372,6 +386,16 @@ select.input {
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
+}
+/* Phones: tighter tabs so the dashboard's four fit from ~375px wide up. */
+@media (max-width: 520px) {
+  .tabs {
+    gap: 0;
+  }
+  .tab {
+    padding: 10px 8px;
+    font-size: 14px;
+  }
 }
 .tab.active {
   color: var(--primary);
