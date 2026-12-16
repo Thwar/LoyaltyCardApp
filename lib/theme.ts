@@ -31,4 +31,8 @@ export const CARD_DEFAULTS = {
   MAX_SLOTS: 20,
   DEFAULT_SLOTS: 9,
   DEFAULT_REWARD: "Tu novena compra gratis",
+  DEFAULT_COOLDOWN_HOURS: 1, // new cards only; existing cards without the field have no wait
 } as const;
+
+// Stamp cooldown choices (hours between counter stamps on the same card). 0 = no wait.
+export const COOLDOWN_CHOICES = [0, 1, 4, 12, 24];

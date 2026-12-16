@@ -82,6 +82,7 @@ export async function POST(req: Request) {
     // at once) can't over-stamp, double-redeem, or double-pay a referral.
     type StampTx =
       | { kind: "full"; current: number }
+      | { kind: "cooldown"; until: number }
       | { kind: "notFull"; current: number }
       | { kind: "ok"; data: DocumentData; newStamps: number; completed: boolean; redeemed: boolean; awardReferral: boolean; eventMessage: string; added: number };
     const result = await adminDb().runTransaction<StampTx>(async (t) => {
@@ -112,6 +113,13 @@ export async function POST(req: Request) {
       }
       const current = Number(d.currentStamps || 0);
       if (current >= totalSlots) return { kind: "full", current };
+      const now = Date.now();
+      // Stamp cooldown (owner-set per card): the same card can't be stamped again
+      // at the counter until the wait has passed. Only counter stamps count, so the
+      // welcome/referral stamps never block a real visit.
+      const cooldownMs = Math.max(0, Number(loyalty.stampCooldownHours) || 0) * 60 * 60 * 1000;
+      const lastCounter = Number(d.lastCounterStampAt || 0);
+      if (cooldownMs && lastCounter && now - lastCounter < cooldownMs) return { kind: "cooldown", until: lastCounter + cooldownMs };
       const awardReferral = !!d.referredBy && !d.referralRewarded;
       // Re-clamped INSIDE the transaction against the freshly-read count, so two
       // concurrent multi-stamp scans still can't push the card past totalSlots.
@@ -119,10 +127,10 @@ export async function POST(req: Request) {
       const newStamps = current + added;
       const completed = newStamps >= totalSlots;
       const eventMessage = renderNotif(completed ? tmplComplete : tmplStamp, newStamps, totalSlots);
-      const now = Date.now();
       t.update(docRef, {
         currentStamps: FieldValue.increment(added),
         lastStampDate: now,
+        lastCounterStampAt: now,
         appleUpdatedTag: now,
         lastEvent: eventMessage,
         // Read only by the Apple pass builder — Google's notify is decided separately
@@ -146,6 +154,17 @@ export async function POST(req: Request) {
 
     if (result.kind === "full") {
       return NextResponse.json({ currentStamps: result.current, totalSlots, completed: true, alreadyFull: true });
+    }
+    if (result.kind === "cooldown") {
+      const mins = Math.ceil((result.until - Date.now()) / 60000);
+      const wait = mins >= 60 ? `${Math.ceil(mins / 60)} h` : `${mins} min`;
+      return NextResponse.json(
+        {
+          error: `Esta tarjeta ya recibió un sello hace poco. Podrá recibir otro en ${wait}. (Puedes cambiar la espera entre sellos al editar la tarjeta.)`,
+          cooldownUntil: result.until,
+        },
+        { status: 429 }
+      );
     }
     if (result.kind === "notFull") {
       return NextResponse.json(
