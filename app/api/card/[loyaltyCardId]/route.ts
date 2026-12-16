@@ -41,6 +41,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ loyaltyCardId:
           cardColor: card.cardColor,
           textColor: card.textColor || "#FFFFFF",
           stampShape: card.stampShape || "circle",
+          referralsEnabled: card.referralsEnabled !== false, // success screen's "Invita y gana" box
           // A URL, not the base64 bytes. Inlining logoPng made this response ~85KB,
           // of which >99% was the logo, re-downloaded on every scan. The /logo route
           // serves the same image with immutable caching, and the browser fetches it

@@ -17,6 +17,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ customerCardId
 
     const card = await getLoyaltyCard(c.loyaltyCardId);
     if (!card) return NextResponse.json({ error: "Tarjeta no encontrada." }, { status: 404 });
+    // Owner turned referrals off: a pass that hasn't refreshed yet can still open
+    // this page, so say so rather than hand out a link that earns nothing.
+    if (card.referralsEnabled === false) {
+      return NextResponse.json({ referralsEnabled: false, businessName: card.businessName });
+    }
 
     return NextResponse.json({
       // First name only: this id rides in every referral link the casero shares, so

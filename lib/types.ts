@@ -75,6 +75,9 @@ export interface LoyaltyCard {
   autoReminders?: boolean; // daily automatic reminders (see lib/reminderRules.ts); absent = on
   missYouDays?: number; // days without a visit before "te extrañamos"; absent = 30
   stampCooldownHours?: number; // min hours between counter stamps on the same card; absent/0 = no wait
+  // Referral program ("Invita y gana un sello" link on the pass + a stamp for the
+  // referrer). Absent = on; false hides the link everywhere and stops new payouts.
+  referralsEnabled?: boolean;
   cardColor: string;
   textColor?: string;
   stampShape?: StampShape; // stamp icon shape (paid plans); default circle

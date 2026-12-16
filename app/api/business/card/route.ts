@@ -56,6 +56,8 @@ export async function POST(req: Request) {
     const autoReminders = body.autoReminders !== false;
     const missYouDays = MISS_YOU_CHOICES.includes(Number(body.missYouDays)) ? Number(body.missYouDays) : DEFAULT_MISS_YOU_DAYS;
     const stampCooldownHours = COOLDOWN_CHOICES.includes(Number(body.stampCooldownHours)) ? Number(body.stampCooldownHours) : 0;
+    // "Invita y gana un sello" (all plans). On unless explicitly turned off.
+    const referralsEnabled = body.referralsEnabled !== false;
 
     if (!Number.isFinite(totalSlots) || totalSlots < CARD_DEFAULTS.MIN_SLOTS || totalSlots > CARD_DEFAULTS.MAX_SLOTS) {
       return NextResponse.json(
@@ -96,6 +98,7 @@ export async function POST(req: Request) {
       autoReminders,
       missYouDays,
       stampCooldownHours,
+      referralsEnabled,
       cardColor,
       textColor,
       stampShape,

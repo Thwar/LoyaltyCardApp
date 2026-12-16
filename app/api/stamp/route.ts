@@ -120,7 +120,9 @@ export async function POST(req: Request) {
       const cooldownMs = Math.max(0, Number(loyalty.stampCooldownHours) || 0) * 60 * 60 * 1000;
       const lastCounter = Number(d.lastCounterStampAt || 0);
       if (cooldownMs && lastCounter && now - lastCounter < cooldownMs) return { kind: "cooldown", until: lastCounter + cooldownMs };
-      const awardReferral = !!d.referredBy && !d.referralRewarded;
+      // No payout while the owner has referrals off for this card. The flag is left
+      // unflipped, so if they turn it back on, the referrer is paid on a later stamp.
+      const awardReferral = loyalty.referralsEnabled !== false && !!d.referredBy && !d.referralRewarded;
       // Re-clamped INSIDE the transaction against the freshly-read count, so two
       // concurrent multi-stamp scans still can't push the card past totalSlots.
       const added = Math.min(requested, totalSlots - current);
