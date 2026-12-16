@@ -173,7 +173,9 @@ export async function POST(req: Request) {
       createdAt: Date.now(),
       lastStampDate: Date.now(),
       appleUpdatedTag: Date.now(),
-      ...(referrerId ? { referredBy: referrerId } : {}),
+      // An old ?ref= link (or a pass that hasn't refreshed) can still arrive after the
+      // owner turned referrals off — don't record a referral nobody will pay out.
+      ...(referrerId && card.referralsEnabled !== false ? { referredBy: referrerId } : {}),
     };
     // We only RECORD the referrer here. The stamp is awarded later, when this new
     // customer earns their first real stamp (see /api/stamp) — prevents bogus-email farming.

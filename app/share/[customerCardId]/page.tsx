@@ -6,6 +6,7 @@ import { PageLoader } from "@/components/PageLoader";
 import { SiteFooter } from "@/components/SiteFooter";
 
 interface ShareInfo {
+  referralsEnabled?: false; // present only when the owner turned referrals off
   customerName: string;
   businessName: string;
   cardId: string;
@@ -47,6 +48,26 @@ export default function SharePage() {
     return (
       <div className="container" style={{ paddingTop: 40 }}>
         <div className="error-box">{loadErr || "No se pudo cargar."}</div>
+      </div>
+    );
+  }
+
+  // The owner turned referrals off for this card, but this casero's pass hadn't
+  // refreshed yet and still showed the link.
+  if (info.referralsEnabled === false) {
+    return (
+      <div className="container" style={{ maxWidth: 460, textAlign: "center" }}>
+        <div className="center" style={{ margin: "8px 0 18px" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-rojo.png" alt="SoyCasero" className="brand-logo" style={{ height: 48 }} />
+        </div>
+        <h1 style={{ fontSize: 22, lineHeight: 1.2, margin: "0 0 8px" }}>Invitaciones no disponibles</h1>
+        <p className="muted" style={{ margin: "0 auto 22px", maxWidth: 360, lineHeight: 1.5 }}>
+          {info.businessName} no tiene activo el programa de invitaciones por ahora. ¡Tu tarjeta sigue funcionando igual!
+        </p>
+        <div style={{ marginTop: 28 }}>
+          <SiteFooter />
+        </div>
       </div>
     );
   }

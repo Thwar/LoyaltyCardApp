@@ -15,6 +15,7 @@ interface PublicCard {
   textColor?: string;
   stampShape?: StampShape;
   logoUrl?: string | null;
+  referralsEnabled?: boolean;
 }
 
 interface EnrollResult {
@@ -173,36 +174,38 @@ export default function JoinPage() {
           );
         })()}
 
-        <div className="card mt center">
-          <p style={{ fontWeight: 700, margin: "0 0 4px" }}>🎁 Invita y gana un sello</p>
-          <p className="muted" style={{ fontSize: 13, margin: "0 0 12px" }}>
-            Comparte tu link. Cuando un amigo se una a {card.businessName} y reciba su primer sello, ¡ganas un sello!
-          </p>
-          <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-            <a
-              className="btn btn-primary"
-              style={{ width: "auto", display: "inline-block" }}
-              href={`https://wa.me/?text=${encodeURIComponent(`¡Únete a la tarjeta de ${card.businessName} y juntemos sellos! ${refLink}`)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Compartir por WhatsApp
-            </a>
-            <button
-              className="btn btn-outline"
-              style={{ width: "auto" }}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(refLink);
-                  setRefCopied(true);
-                  setTimeout(() => setRefCopied(false), 1500);
-                } catch {}
-              }}
-            >
-              {refCopied ? "¡Copiado!" : "Copiar link"}
-            </button>
+        {card.referralsEnabled !== false && (
+          <div className="card mt center">
+            <p style={{ fontWeight: 700, margin: "0 0 4px" }}>🎁 Invita y gana un sello</p>
+            <p className="muted" style={{ fontSize: 13, margin: "0 0 12px" }}>
+              Comparte tu link. Cuando un amigo se una a {card.businessName} y reciba su primer sello, ¡ganas un sello!
+            </p>
+            <div className="row" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+              <a
+                className="btn btn-primary"
+                style={{ width: "auto", display: "inline-block" }}
+                href={`https://wa.me/?text=${encodeURIComponent(`¡Únete a la tarjeta de ${card.businessName} y juntemos sellos! ${refLink}`)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Compartir por WhatsApp
+              </a>
+              <button
+                className="btn btn-outline"
+                style={{ width: "auto" }}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(refLink);
+                    setRefCopied(true);
+                    setTimeout(() => setRefCopied(false), 1500);
+                  } catch {}
+                }}
+              >
+                {refCopied ? "¡Copiado!" : "Copiar link"}
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     );
   }

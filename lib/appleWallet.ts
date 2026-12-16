@@ -228,12 +228,15 @@ export async function buildPkpass(
   pass.backFields.push({ key: "business", label: "Negocio", value: card.businessName });
   // Referral link — share it and earn a stamp when a friend joins.
   // Opens a share screen (QR + share buttons), not the raw join link, so the
-  // customer can easily pass their referral link to friends.
-  pass.backFields.push({
-    key: "referral",
-    label: "Invita y gana un sello",
-    value: `${process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com"}/share/${customer.id}`,
-  });
+  // customer can easily pass their referral link to friends. Owners can turn
+  // the program off per card (referralsEnabled: false).
+  if (card.referralsEnabled !== false) {
+    pass.backFields.push({
+      key: "referral",
+      label: "Invita y gana un sello",
+      value: `${process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com"}/share/${customer.id}`,
+    });
+  }
   pass.backFields.push({ key: "passId", label: "Identificador", value: customer.id });
   pass.backFields.push({ key: "cardId", label: "ID de tarjeta", value: card.id });
   // White-label plans (Negocio) drop the SoyCasero credit + barcode caption.

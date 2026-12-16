@@ -84,8 +84,11 @@ function formatDate(ts?: number): string {
 // name is already the program name at the top of the Google card. "Sellos
 // acumulados" is the lifetime total across completed cards (each redemption
 // clears a full card of totalSlots). Kept at ≤10 modules in every state.
-// Referral share screen (QR + share buttons) for this customer.
-function referralLinks(customer: CustomerCard) {
+// Referral share screen (QR + share buttons) for this customer. When the owner
+// turned referrals off for the card, an EMPTY list — not an omitted field — so the
+// PATCH in syncLoyaltyObject removes the link from passes that already have it.
+function referralLinks(card: LoyaltyCard, customer: CustomerCard) {
+  if (card.referralsEnabled === false) return { uris: [] };
   const base = process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com";
   return { uris: [{ uri: `${base}/share/${customer.id}`, description: "Invita y gana un sello", id: "referral" }] };
 }
@@ -233,7 +236,7 @@ export async function issuePass(customer: CustomerCard, card: LoyaltyCard, descr
     barcode: { type: card.barcodeType === "qr" ? "QR_CODE" : "PDF_417", value: customer.cardCode, alternateText: `Código ${customer.cardCode}` },
     heroImage: { sourceUri: { uri: stampHeroUri(card, customer.currentStamps) } },
     textModulesData: loyaltyTextModules(card, customer, description, hideBranding),
-    linksModuleData: referralLinks(customer),
+    linksModuleData: referralLinks(card, customer),
     // Welcome message. messageType is required for it to reach the phone as a
     // notification — without it Google renders it on the details screen only.
     messages: [
@@ -292,7 +295,7 @@ export async function syncLoyaltyObject(customer: CustomerCard, card: LoyaltyCar
     barcode: { type: card.barcodeType === "qr" ? "QR_CODE" : "PDF_417", value: customer.cardCode, alternateText: `Código ${customer.cardCode}` },
     heroImage: { sourceUri: { uri: stampHeroUri(card, customer.currentStamps) } },
     textModulesData: loyaltyTextModules(card, customer, description, hideBranding),
-    linksModuleData: referralLinks(customer),
+    linksModuleData: referralLinks(card, customer),
     // Resets the list to just this event (or clears it) — see eventMessagePatch.
     ...eventMessagePatch(header, message),
   });

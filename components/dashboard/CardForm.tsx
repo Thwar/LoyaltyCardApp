@@ -77,6 +77,7 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
   const [stampCooldownHours, setStampCooldownHours] = useState(
     existing ? existing.stampCooldownHours ?? 0 : CARD_DEFAULTS.DEFAULT_COOLDOWN_HOURS,
   );
+  const [referralsEnabled, setReferralsEnabled] = useState(existing?.referralsEnabled !== false);
   const [formTab, setFormTab] = useState<"tarjeta" | "notificaciones">("tarjeta");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -99,6 +100,7 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
         autoReminders,
         missYouDays,
         stampCooldownHours,
+        referralsEnabled,
         cardColor,
         textColor,
         stampShape,
@@ -201,6 +203,23 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
               <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
                 Evita sellos repetidos: la misma tarjeta no puede recibir otro sello hasta que pase este tiempo. Si una compra
                 vale varios sellos, súmalos en un solo escaneo.
+              </p>
+            </div>
+
+            <div className="field">
+              <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={referralsEnabled}
+                  onChange={(e) => setReferralsEnabled(e.target.checked)}
+                  style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+                />
+                <span>Invita y gana un sello</span>
+              </label>
+              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                Muestra en la tarjeta un link para que tus caseros inviten a sus amigos: cuando un amigo se une y recibe su
+                primer sello, quien lo invitó gana un sello. Desactívalo si no quieres regalar sellos por invitaciones; el link
+                desaparece de las tarjetas que ya están en los celulares.
               </p>
             </div>
 
