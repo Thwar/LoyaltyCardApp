@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 import { adminDb, adminAuth } from "@/lib/firebaseAdmin";
-import { COLLECTIONS, type Business, type CustomerCard, type LoyaltyCard } from "@/lib/types";
+import { COLLECTIONS, type Business, type CustomerCard, type LoyaltyCard, type Member } from "@/lib/types";
 import { effectivePlan, getPlan } from "@/lib/plans";
 
 export const runtime = "nodejs";
@@ -22,17 +22,35 @@ export async function GET(req: Request) {
   if (!admin.ok) return admin.res;
 
   const db = adminDb();
-  const [bizSnap, cardSnap, custSnap, stamps, rewards, appleRegs] = await Promise.all([
+  // Activity window: stamps + visits logged in the last 30 days (single-field
+  // range on timestamp, so no composite index needed).
+  const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const [bizSnap, cardSnap, custSnap, memberSnap, recentStamps, recentVisits, stamps, rewards, appleRegs, visits] = await Promise.all([
     db.collection(COLLECTIONS.BUSINESSES).get(),
     db.collection(COLLECTIONS.LOYALTY_CARDS).get(),
     db.collection(COLLECTIONS.CUSTOMER_CARDS).get(),
+    db.collection(COLLECTIONS.MEMBERS).get(),
+    db.collection(COLLECTIONS.STAMPS).where("timestamp", ">=", since).select("businessId").get(),
+    db.collection(COLLECTIONS.VISITS).where("timestamp", ">=", since).select("businessId").get(),
     count(COLLECTIONS.STAMPS),
     count(COLLECTIONS.REWARDS),
     count(COLLECTIONS.APPLE_REGISTRATIONS),
+    count(COLLECTIONS.VISITS),
   ]);
 
   const cards = cardSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<LoyaltyCard, "id">) }));
   const custs = custSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<CustomerCard, "id">) }));
+  const members = memberSnap.docs.map((d) => d.data() as Omit<Member, "id">);
+  const tally = (docs: FirebaseFirestore.QueryDocumentSnapshot[]) => {
+    const m = new Map<string, number>();
+    for (const d of docs) {
+      const b = d.get("businessId") as string;
+      m.set(b, (m.get(b) || 0) + 1);
+    }
+    return m;
+  };
+  const stamps30ByBiz = tally(recentStamps.docs);
+  const visits30ByBiz = tally(recentVisits.docs);
   const slotsByCard = new Map(cards.map((c) => [c.id, c.totalSlots || 0]));
   const clientKey = (c: CustomerCard) => c.customerId || c.id;
 
@@ -53,8 +71,16 @@ export async function GET(req: Request) {
     .map((d, i) => {
       const b = { id: d.id, ...(d.data() as Omit<Business, "id">) };
       const bizCusts = custs.filter((c) => c.businessId === b.id);
+      const bizMembers = members.filter((m) => m.businessId === b.id);
       const base = getPlan(b.plan);
       const eff = effectivePlan(b);
+      // Latest sign of life: a stamp, a visit, or a new client/member joining.
+      const lastActivityAt =
+        Math.max(
+          0,
+          ...bizCusts.map((c) => Math.max(c.lastStampDate || 0, c.createdAt || 0)),
+          ...bizMembers.map((m) => Math.max(m.lastVisitDate || 0, m.createdAt || 0))
+        ) || null;
       return {
         id: b.id,
         name: b.name,
@@ -65,7 +91,11 @@ export async function GET(req: Request) {
         storedPlan: base.id,
         planExpiresAt: b.planExpiresAt ?? null,
         expired: base.paid && eff.id === "gratis",
+        lastActivityAt,
         stats: {
+          stamps30d: stamps30ByBiz.get(b.id) || 0,
+          visits30d: visits30ByBiz.get(b.id) || 0,
+          vipMembers: bizMembers.length,
           clients: new Set(bizCusts.map(clientKey)).size,
           cards: cards.filter((c) => c.businessId === b.id).length,
           memberships: bizCusts.length,
@@ -82,6 +112,10 @@ export async function GET(req: Request) {
   return NextResponse.json({
     totals: {
       businesses: bizSnap.size,
+      paid: businesses.filter((b) => b.plan !== "gratis").length,
+      active30d: businesses.filter((b) => (b.lastActivityAt || 0) >= since).length,
+      vipMembers: memberSnap.size,
+      visits,
       clients: new Set(custs.map(clientKey)).size,
       memberships: custSnap.size,
       cards: cardSnap.size,

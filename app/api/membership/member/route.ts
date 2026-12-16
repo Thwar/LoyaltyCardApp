@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { FieldValue } from "firebase-admin/firestore";
-import type { MemberEvent } from "@/lib/types";
 import { authenticate } from "@/lib/serverAuth";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { COLLECTIONS, type Member } from "@/lib/types";
 import { getBusinessByOwner, getMembershipProgramByBusiness, getMember } from "@/lib/serverData";
 import { generateUniqueCardCode } from "@/lib/cardCode";
-import { pushMemberPass } from "@/lib/membershipWallet";
+import { updateMember } from "@/lib/memberActions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -98,43 +96,7 @@ export async function PATCH(req: Request) {
     const member = await getMember(memberId);
     if (!member || member.businessId !== business.id) return NextResponse.json({ error: "Socio no encontrado." }, { status: 404 });
 
-    const now = Date.now();
-    const update: Record<string, unknown> = { appleUpdatedTag: now };
-
-    if (body.deactivate === true) {
-      update.expiresAt = now; // immediately expired
-    } else if (Number.isFinite(Number(body.addDays)) && Number(body.addDays) !== 0) {
-      const base = Math.max(now, member.expiresAt ?? now);
-      update.expiresAt = base + Math.round(Number(body.addDays)) * DAY;
-    } else if (body.expiresAt === null || Number.isFinite(Number(body.expiresAt))) {
-      update.expiresAt = body.expiresAt === null ? null : Math.round(Number(body.expiresAt));
-    }
-
-    if (body.visitLimit === null) update.visitLimit = null;
-    else if (Number.isFinite(Number(body.visitLimit))) update.visitLimit = Math.max(0, Math.round(Number(body.visitLimit)));
-
-    if (body.resetVisits === true) update.visitsUsed = 0; // renewal: clear the visit counter
-
-    if (typeof body.name === "string" && body.name.trim()) update.memberName = body.name.trim().slice(0, 80);
-
-    // A short message for the wallet notification, based on what changed.
-    const msg = body.deactivate === true ? "Tu membresía fue desactivada." : body.resetVisits === true ? "¡Tus visitas se reiniciaron!" : update.expiresAt !== undefined ? "¡Tu membresía fue renovada!" : "";
-    if (msg) {
-      update.lastEvent = msg;
-      update.lastEventNotify = true; // renewed / deactivated / visits reset
-    }
-
-    // Audit-log entries for what changed.
-    const events: MemberEvent[] = [];
-    if (body.deactivate === true) events.push({ t: now, kind: "deactivated" });
-    else if (update.expiresAt !== undefined) events.push({ t: now, kind: "renewed", days: Number.isFinite(Number(body.addDays)) ? Math.round(Number(body.addDays)) : undefined, until: update.expiresAt as number | null });
-    if (body.resetVisits === true) events.push({ t: now, kind: "reset" });
-    if (events.length) update.history = FieldValue.arrayUnion(...events);
-
-    await adminDb().collection(COLLECTIONS.MEMBERS).doc(memberId).update(update);
-    const updated = { ...member, ...update, history: [...(member.history || []), ...events] } as Member;
-    // Renewed / deactivated / visits reset — the member isn't watching, so notify.
-    await pushMemberPass(updated, msg || undefined, !!msg); // best-effort pass refresh
+    const updated = await updateMember(member, body);
     return NextResponse.json({ member: updated });
   } catch (e: unknown) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Error del servidor" }, { status: 500 });

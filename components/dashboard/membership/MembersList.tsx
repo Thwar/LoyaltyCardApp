@@ -174,7 +174,20 @@ export function MembersList({ members, onSelect }: { members: Member[]; onSelect
   );
 }
 
-export function MemberModal({ member, program, onChanged, onClose }: { member: Member; program: MembershipProgram; onChanged: () => void; onClose: () => void }) {
+// `endpoint` lets god mode reuse this modal against /api/admin/member (same body shape).
+export function MemberModal({
+  member,
+  program,
+  onChanged,
+  onClose,
+  endpoint = "/api/membership/member",
+}: {
+  member: Member;
+  program: MembershipProgram;
+  onChanged: () => void;
+  onClose: () => void;
+  endpoint?: string;
+}) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [confirmDel, setConfirmDel] = useState(false);
@@ -186,7 +199,7 @@ export function MemberModal({ member, program, onChanged, onClose }: { member: M
     setBusy(true);
     setErr("");
     try {
-      const res = await authedFetch("/api/membership/member", { method: "PATCH", body: JSON.stringify({ memberId: member.id, ...body }) });
+      const res = await authedFetch(endpoint, { method: "PATCH", body: JSON.stringify({ memberId: member.id, ...body }) });
       const json = await res.json().catch(() => ({} as { error?: string }));
       if (!res.ok) return setErr(json.error || `No se pudo actualizar (${res.status}).`);
       onChanged();
@@ -203,7 +216,7 @@ export function MemberModal({ member, program, onChanged, onClose }: { member: M
     setErr("");
     setConfirmDel(false);
     try {
-      const res = await authedFetch("/api/membership/member", { method: "DELETE", body: JSON.stringify({ memberId: member.id }) });
+      const res = await authedFetch(endpoint, { method: "DELETE", body: JSON.stringify({ memberId: member.id }) });
       const json = await res.json().catch(() => ({} as { error?: string }));
       if (!res.ok) return setErr(json.error || `No se pudo eliminar (${res.status}).`);
       onChanged();
