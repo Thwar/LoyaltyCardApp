@@ -99,16 +99,18 @@ export function AddMemberForm({ onAdded }: { onAdded: () => void }) {
     onAdded();
   }
 
+  // Bottom margin on both states: the search bar follows right below, and without
+  // it the button (or the open form) sat flush against it.
   if (!open) {
     return (
-      <button className="btn mt" style={{ width: "auto", background: "rgba(255,255,255,0.14)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }} onClick={() => setOpen(true)}>
+      <button className="btn" style={{ width: "auto", margin: "4px 0 16px", background: "rgba(255,255,255,0.14)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }} onClick={() => setOpen(true)}>
         + Agregar socio
       </button>
     );
   }
 
   return (
-    <div className="card mt">
+    <div className="card" style={{ margin: "4px 0 16px" }}>
       <div className="row spread" style={{ alignItems: "center", marginBottom: 8 }}>
         <h3 style={{ margin: 0, fontSize: 16 }}>Agregar socio</h3>
         <button className="modal-close" onClick={() => setOpen(false)} aria-label="Cerrar">
