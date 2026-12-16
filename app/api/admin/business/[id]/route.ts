@@ -6,6 +6,7 @@ import { effectivePlan, getPlan, type PlanId } from "@/lib/plans";
 import { notifyAllCustomerPasses } from "@/lib/appleNotify";
 import { syncAllGooglePasses } from "@/lib/googleNotify";
 import { pushMemberPass } from "@/lib/membershipWallet";
+import { sendPlanActivatedEmail } from "@/lib/planEmail";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -98,6 +99,28 @@ export async function PATCH(req: Request, ctx: Ctx) {
   const ref = adminDb().collection(COLLECTIONS.BUSINESSES).doc(id);
   if (!(await ref.get()).exists) return NextResponse.json({ error: "Negocio no encontrado." }, { status: 404 });
   await ref.update({ plan, planExpiresAt });
+
+  // Optional "your plan is active" email to the owner. The plan is already saved;
+  // a failed email is reported back, never undone.
+  if (body?.notifyOwner === true && getPlan(plan).paid) {
+    const biz = (await ref.get()).data() as Omit<Business, "id">;
+    let to = biz.ownerEmail ?? null;
+    if (!to && biz.ownerId) {
+      try {
+        to = (await adminAuth().getUser(biz.ownerId)).email ?? null;
+      } catch {
+        /* owner may have been removed */
+      }
+    }
+    if (!to) return NextResponse.json({ ok: true, plan, planExpiresAt, emailError: "El dueño no tiene correo." });
+    try {
+      await sendPlanActivatedEmail({ to, businessName: biz.name, plan, planExpiresAt });
+      return NextResponse.json({ ok: true, plan, planExpiresAt, emailedTo: to });
+    } catch (e) {
+      console.error("[admin plan] email:", e);
+      return NextResponse.json({ ok: true, plan, planExpiresAt, emailError: e instanceof Error ? e.message : "No se pudo enviar el correo." });
+    }
+  }
   return NextResponse.json({ ok: true, plan, planExpiresAt });
 }
 
