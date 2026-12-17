@@ -106,12 +106,14 @@ export function renderWeeklySummary(s: WeeklyStats): Rendered {
       ? `${plural(s.newClients7, "casero nuevo", "caseros nuevos")} y ${plural(s.rewards7, "premio canjeado", "premios canjeados")}.`
       : "Tus caseros te esperan: así va tu tarjeta.";
 
-  const cell = (value: number, label: string) =>
-    `<td width="50%" style="padding:6px;"><div style="background:#f8f9fa;border:1px solid #e9ecef;border-radius:14px;padding:12px 14px;"><div style="font-size:26px;font-weight:800;color:#2c3e50;line-height:1.1;">${value}</div><div style="font-size:13px;color:#7f8c8d;">${esc(label)}</div></div></td>`;
-  const grid = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px -6px 10px;"><tr>${cell(s.stamps7, "Sellos")}${cell(
+  // Left cells pad only on the right and right cells only on the left, so the grid lines up with the card's edges.
+  const cell = (value: number, label: string, side: "l" | "r") =>
+    `<td width="50%" style="padding:${side === "l" ? "6px 6px 6px 0" : "6px 0 6px 6px"};"><div style="background:#f8f9fa;border:1px solid #e9ecef;border-radius:14px;padding:12px 14px;"><div style="font-size:26px;font-weight:800;color:#2c3e50;line-height:1.1;">${value}</div><div style="font-size:13px;color:#7f8c8d;">${esc(label)}</div></div></td>`;
+  const grid = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 10px;"><tr>${cell(s.stamps7, "Sellos", "l")}${cell(
     s.newClients7,
-    "Caseros nuevos"
-  )}</tr><tr>${cell(s.rewards7, "Premios canjeados")}${cell(s.reminders7, "Recordatorios enviados")}</tr></table>`;
+    "Caseros nuevos",
+    "r"
+  )}</tr><tr>${cell(s.rewards7, "Premios canjeados", "l")}${cell(s.reminders7, "Recordatorios enviados", "r")}</tr></table>`;
 
   const tips: string[] = [];
   if (s.nearReward > 0) tips.push(`🎯 <strong>${plural(s.nearReward, "casero está", "caseros están")} a 1 sello de su premio.</strong> ${s.nearReward === 1 ? "Cuando vuelva, ¡felicítalo!" : "Cuando vuelvan, ¡felicítalos!"}`);

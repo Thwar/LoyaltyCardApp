@@ -38,7 +38,7 @@ export function emailLayout(opts: { subject: string; preheader: string; bodyHtml
 <body style="margin:0;padding:0;background:#f8f9fa;font-family:${FONT};">
 <div style="display:none;max-height:0;overflow:hidden;">${esc(opts.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f9fa;"><tr><td class="shell" align="center" style="padding:32px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;">
 <tr><td align="center" style="padding:0 0 22px;"><img src="${SITE}/logo-rojo.png" alt="SoyCasero" height="44" style="display:block;height:44px;width:auto;border:0;"></td></tr>
 <tr><td class="card" style="background:#ffffff;border:1px solid #e9ecef;border-radius:18px;padding:30px 26px;box-shadow:0 8px 24px rgba(0,0,0,0.1);color:#2c3e50;font-family:${FONT};font-size:16px;line-height:1.5;">
 ${opts.bodyHtml}
