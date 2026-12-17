@@ -22,7 +22,8 @@ export async function POST(req: Request) {
     if (!business) return NextResponse.json({ error: "Primero crea tu negocio." }, { status: 400 });
 
     const body = await req.json().catch(() => ({}));
-    const update: { description?: string; logoPng?: string; shopLocation?: { lat: number; lng: number } | null } = {};
+    const update: { description?: string; logoPng?: string; shopLocation?: { lat: number; lng: number } | null; ownerEmailsOff?: boolean } = {};
+    if (typeof body.ownerEmailsOff === "boolean") update.ownerEmailsOff = body.ownerEmailsOff; // nudges + weekly summary opt-out
     if ("description" in body) update.description = String(body.description || "").trim().slice(0, 240);
 
     // Shop location: {lat, lng} sets it, null clears it.
@@ -59,6 +60,8 @@ export async function POST(req: Request) {
     }
 
     await adminDb().collection(COLLECTIONS.BUSINESSES).doc(business.id).update(update);
+    // Only the email preference changed: nothing on the passes to refresh.
+    if (Object.keys(update).length === 1 && "ownerEmailsOff" in update) return NextResponse.json({ ok: true, ownerEmailsOff: update.ownerEmailsOff });
 
     // Best-effort: refresh existing passes (a logo change is silent — no field
     // value changes — so it won't spam customers with notifications).

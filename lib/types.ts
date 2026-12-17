@@ -47,6 +47,9 @@ export interface Business {
   planExpiresAt?: number | null;
   broadcastHistory?: { message: string; at: number; count?: number; segment?: string }[]; // sent broadcasts (log + rate-limit source)
   broadcastRateResetAt?: number; // god-mode timer reset: ignore broadcasts at/before this for rate limiting
+  ownerEmailsOff?: boolean; // owner opted out of nudges + weekly summary (account page)
+  ownerNudgesSent?: string[]; // nudge keys already emailed, e.g. "noCard-d1" (see lib/ownerEmailRules.ts)
+  lastWeeklySummaryAt?: number; // last weekly summary email sent
   createdAt?: number;
 }
 
