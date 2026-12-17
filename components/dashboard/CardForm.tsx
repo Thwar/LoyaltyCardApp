@@ -5,7 +5,7 @@ import { authedFetch } from "@/lib/clientApi";
 import { CardPreview } from "@/components/CardPreview";
 import { normalizeHex, fileToResizedPng } from "@/components/dashboard/shared";
 import { CARD_COLOR_CHOICES, CARD_DEFAULTS, COOLDOWN_CHOICES } from "@/lib/theme";
-import { ALMOST_AFTER_DAYS, DEFAULT_MISS_YOU_DAYS, MISS_YOU_CHOICES } from "@/lib/reminderRules";
+import { ALMOST_AFTER_DAYS, COME_BACK_AFTER_DAYS, DEFAULT_MISS_YOU_DAYS, MISS_YOU_CHOICES } from "@/lib/reminderRules";
 import { STAMP_SHAPES, STAMP_ICONS } from "@/lib/stampShapes";
 import { NOTIF_DEFAULTS } from "@/lib/notifications";
 import type { BarcodeType, LoyaltyCard, StampShape } from "@/lib/types";
@@ -372,8 +372,8 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
                 <span>Recordatorios automáticos</span>
               </label>
               <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                Le recordamos al casero que vuelva, sin que hagas nada: cuando le falta 1 sello y lleva {ALMOST_AFTER_DAYS} días sin
-                venir, y cuando lleva un tiempo sin visitarte. Máximo 2 recordatorios entre visitas. Disponible en todos los planes.
+                Le recordamos al casero que vuelva, sin que hagas nada: {COME_BACK_AFTER_DAYS} días después de su sello de bienvenida si
+                no volvió, cuando le falta 1 sello y lleva {ALMOST_AFTER_DAYS} días sin venir, y cuando lleva un tiempo sin visitarte. Máximo 2 recordatorios entre visitas. Disponible en todos los planes.
               </p>
               {autoReminders && (
                 <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>

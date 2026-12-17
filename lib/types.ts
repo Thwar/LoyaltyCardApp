@@ -112,7 +112,7 @@ export interface CustomerCard {
   lastStampDate?: number;
   lastCounterStampAt?: number; // last stamp given at the counter (stamp cooldown); welcome/referral stamps don't set it
   lastReminderAt?: number; // last automatic reminder sent (see lib/reminderRules.ts)
-  lastReminderKind?: "almost" | "missYou";
+  lastReminderKind?: "almost" | "comeBack" | "missYou";
   marketingConsent?: boolean; // opted in (join-form checkbox) to share contact info for marketing
   referredBy?: string; // the customerCard id that referred this customer (referral program)
   referralRewarded?: boolean; // true once the referrer was paid out (on this customer's first real stamp)

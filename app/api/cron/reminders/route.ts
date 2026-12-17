@@ -74,7 +74,12 @@ export async function GET(req: Request) {
     for (const { c, card, kind } of due) {
       const tokens = tokensBySerial.get(c.id) || [];
       if (!tokens.length && !c.googleObjectId) continue; // no wallet pass to notify
-      const template = kind === "almost" ? (plan.paid && card!.almostMessage) || NOTIF_DEFAULTS.almost : (plan.paid && card!.missYouMessage) || NOTIF_DEFAULTS.missYou;
+      const template =
+        kind === "almost"
+          ? (plan.paid && card!.almostMessage) || NOTIF_DEFAULTS.almost
+          : kind === "comeBack"
+            ? NOTIF_DEFAULTS.comeBack
+            : (plan.paid && card!.missYouMessage) || NOTIF_DEFAULTS.missYou;
       const message = renderNotif(template, c.currentStamps || 0, card!.totalSlots);
       const lastVisit = Math.max(c.lastStampDate || 0, c.createdAt || 0);
       planned.push({ businessId, business: business.name, cardCode: c.cardCode, kind: kind!, idleDays: Math.floor((now - lastVisit) / DAY), message });

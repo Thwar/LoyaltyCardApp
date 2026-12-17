@@ -48,13 +48,13 @@ const NUDGES: Record<`${NudgeStage}-d${number}`, { subject: string; heading: str
     cta: "Crear mi tarjeta",
   },
   "noClients-d1": {
-    subject: "Imprime tu QR y ponlo en el mostrador",
+    subject: "Imprime tu cartel y ponlo en el mostrador",
     heading: "¡Tu tarjeta está lista!",
     body: [
-      "El siguiente paso: que tus caseros la vean. Descarga tu QR desde tu panel, imprímelo y ponlo junto a la caja.",
+      "El siguiente paso: que tus caseros la vean. Descarga tu cartel desde tu panel (ya viene con tu QR y tu premio), imprímelo y ponlo junto a la caja.",
       "Tus caseros lo escanean, escriben su nombre y la tarjeta queda en su celular, con el primer sello de regalo.",
     ],
-    cta: "Descargar mi QR",
+    cta: "Descargar mi cartel",
   },
   "noClients-d3": {
     subject: "Qué decirle a tu primer casero",

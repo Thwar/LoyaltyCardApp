@@ -8,6 +8,7 @@ import { QrCode } from "@/components/QrCode";
 import { APPLE_WALLET_BADGE, GOOGLE_WALLET_BADGE } from "@/lib/walletBadges";
 import type { LoyaltyCard } from "@/lib/types";
 import type { PlanInfo } from "@/lib/plans";
+import { buildCounterSignPdf } from "@/lib/counterSign";
 
 /* Tarjetas tab: one panel per loyalty card, its counter QR kit, and the
    activate / deactivate / delete actions. Split out of app/dashboard/page.tsx. */
@@ -32,7 +33,7 @@ export function TarjetasTab({
   return (
     <div>
       {cards.map((card) => (
-        <CardPanel key={card.id} card={card} businessLogo={businessLogo} onEdit={() => onEdit(card)} onChanged={onChanged} />
+        <CardPanel key={card.id} card={card} businessLogo={businessLogo} hideBranding={planInfo.removeBranding} onEdit={() => onEdit(card)} onChanged={onChanged} />
       ))}
       <NewCardTile canAdd={canAdd} planInfo={planInfo} onNew={onNew} />
     </div>
@@ -56,21 +57,56 @@ function NewCardTile({ canAdd, planInfo, onNew }: { canAdd: boolean; planInfo: P
 }
 
 /* Counter kit: table-tent mockup of the enrollment QR (how it should look on the
-   mostrador), a printable hi-res QR download, and the 3 steps to put it to work. */
-function QrCounterKit({ url, card, businessLogo }: { url: string; card: LoyaltyCard; businessLogo?: string }) {
+   mostrador), the printable sign (PDF, 2 per letter sheet) and a bare hi-res QR
+   download, and the 3 steps to put it to work. */
+function QrCounterKit({ url, card, businessLogo, hideBranding }: { url: string; card: LoyaltyCard; businessLogo?: string; hideBranding?: boolean }) {
   // Brand logo first (the business's own mark); the card logo is a fallback.
   const logoB64 = businessLogo || card.logoPng;
   const logo = logoB64 ? `data:image/png;base64,${logoB64}` : null;
 
-  async function downloadQr() {
-    const QRCode = (await import("qrcode")).default; // lazy: only loaded on click
-    const dataUrl = await QRCode.toDataURL(url, { width: 1024, margin: 2 });
+  const [signBusy, setSignBusy] = useState(false);
+  const [signErr, setSignErr] = useState("");
+  const fileBase = (card.businessName || "tarjeta").replace(/[^a-z0-9]/gi, "_");
+
+  function download(href: string, name: string) {
     const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = `qr_${(card.businessName || "tarjeta").replace(/[^a-z0-9]/gi, "_")}.png`;
+    a.href = href;
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
+  }
+
+  async function downloadQr() {
+    const QRCode = (await import("qrcode")).default; // lazy: only loaded on click
+    download(await QRCode.toDataURL(url, { width: 1024, margin: 2 }), `qr_${fileBase}.png`);
+  }
+
+  async function downloadSign() {
+    setSignBusy(true);
+    setSignErr("");
+    try {
+      const QRCode = (await import("qrcode")).default;
+      const pdf = await buildCounterSignPdf({
+        businessName: card.businessName,
+        logoSrc: logo,
+        cardColor: card.cardColor,
+        textColor: card.textColor,
+        totalSlots: card.totalSlots,
+        reward: card.rewardDescription,
+        qrSrc: await QRCode.toDataURL(url, { width: 1024, margin: 1 }),
+        appleBadgeSrc: APPLE_WALLET_BADGE,
+        googleBadgeSrc: GOOGLE_WALLET_BADGE,
+        brandLogoSrc: hideBranding ? null : "/logo-rojo.png",
+      });
+      const href = URL.createObjectURL(pdf);
+      download(href, `cartel_${fileBase}.pdf`);
+      setTimeout(() => URL.revokeObjectURL(href), 10_000);
+    } catch (e) {
+      setSignErr(e instanceof Error ? e.message : "No se pudo crear el cartel.");
+    } finally {
+      setSignBusy(false);
+    }
   }
 
   return (
@@ -131,14 +167,21 @@ function QrCounterKit({ url, card, businessLogo }: { url: string; card: LoyaltyC
         Imagen referencial — un ejemplo de cómo se vería tu QR impreso en el mostrador.
       </p>
 
-      <button className="btn btn-primary mt" onClick={downloadQr}>
-        ⬇ Descargar QR para imprimir (PNG)
+      <button className="btn btn-primary mt" onClick={downloadSign} disabled={signBusy}>
+        {signBusy ? "Creando tu cartel…" : "⬇ Descargar cartel para imprimir (PDF)"}
       </button>
+      {signErr && <div className="error-box" style={{ marginTop: 10 }}>{signErr}</div>}
+      <p className="muted" style={{ fontSize: 12, textAlign: "center", margin: "8px 0 0" }}>
+        Hoja carta con 2 carteles: imprímela y córtala por la mitad.{" "}
+        <button type="button" onClick={downloadQr} style={{ background: "none", border: 0, padding: 0, color: "inherit", textDecoration: "underline", cursor: "pointer", font: "inherit" }}>
+          Descargar solo el QR (PNG)
+        </button>
+      </p>
 
       {/* The 3 steps to put it to work (styled like /ejemplo) */}
       <ol style={{ listStyle: "none", padding: 0, margin: "18px 0 0", display: "flex", flexDirection: "column", gap: 16 }}>
         {[
-          "🖨️ Imprime el QR y ponlo junto a tu caja (puedes copiar el diseño de arriba).",
+          "🖨️ Descarga tu cartel, imprímelo y ponlo junto a tu caja.",
           "📲 Tu casero lo escanea, llena sus datos y guarda la tarjeta en su wallet — sin instalar nada.",
           "✅ En cada compra, escanea su tarjeta desde “Sumar sello” y el sello le llega al instante.",
         ].map((step, i) => (
@@ -169,7 +212,7 @@ function QrCounterKit({ url, card, businessLogo }: { url: string; card: LoyaltyC
 }
 
 /* One card: preview, edit, its own enrollment QR, and activate/deactivate. */
-function CardPanel({ card, businessLogo, onEdit, onChanged }: { card: LoyaltyCard; businessLogo?: string; onEdit: () => void; onChanged: () => void }) {
+function CardPanel({ card, businessLogo, hideBranding, onEdit, onChanged }: { card: LoyaltyCard; businessLogo?: string; hideBranding?: boolean; onEdit: () => void; onChanged: () => void }) {
   const [joinUrl, setJoinUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [busyActive, setBusyActive] = useState(false);
@@ -263,7 +306,7 @@ function CardPanel({ card, businessLogo, onEdit, onChanged }: { card: LoyaltyCar
         />
       </div>
 
-      {joinUrl && <QrCounterKit url={joinUrl} card={card} businessLogo={businessLogo} />}
+      {joinUrl && <QrCounterKit url={joinUrl} card={card} businessLogo={businessLogo} hideBranding={hideBranding} />}
       <div className="row mt" style={{ gap: 8 }}>
         <input className="input" readOnly value={joinUrl} onFocus={(e) => e.currentTarget.select()} />
         <button

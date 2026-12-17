@@ -8,6 +8,7 @@ export const NOTIF_DEFAULTS = {
   redeem: "🎁 ¡Recompensa canjeada! Tu tarjeta se reinició.",
   // Automatic reminders (sent by the daily cron, see lib/reminderRules.ts).
   almost: "¡Estás a 1 sello de tu premio! Te esperamos pronto 😊",
+  comeBack: "¡Ya empezaste tu tarjeta ({sellos}/{total})! Vuelve pronto y suma tu próximo sello 😊",
   missYou: "¡Te extrañamos! Tu tarjeta va {sellos}/{total}. Vuelve pronto 💛",
 };
 
