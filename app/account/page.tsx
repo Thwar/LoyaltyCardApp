@@ -64,6 +64,7 @@ export default function AccountPage() {
   const [locationInput, setLocationInput] = useState("");
   const [locating, setLocating] = useState(false);
   const [savingLocation, setSavingLocation] = useState(false);
+  const [emailsOn, setEmailsOn] = useState(true);
   const [plan, setPlan] = useState<PlanId | undefined>(undefined);
   const [planExpiresAt, setPlanExpiresAt] = useState<number | null>(null);
   const [resetting, setResetting] = useState(false);
@@ -95,6 +96,7 @@ export default function AccountPage() {
           setDescription(json.business.description || "");
           setLogo(json.business.logoPng ? `data:image/png;base64,${json.business.logoPng}` : null);
           setShopLocation(json.business.shopLocation ?? null);
+          setEmailsOn(json.business.ownerEmailsOff !== true);
           setPlan(json.business.plan);
           setPlanExpiresAt(json.business.planExpiresAt ?? null);
         }
@@ -172,6 +174,18 @@ export default function AccountPage() {
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
+  }
+
+  async function toggleEmails(on: boolean) {
+    setErr("");
+    setMsg("");
+    setEmailsOn(on);
+    const res = await authedFetch("/api/business/profile", { method: "POST", body: JSON.stringify({ ownerEmailsOff: !on }) });
+    if (!res.ok) {
+      setEmailsOn(!on);
+      return setErr("No se pudo guardar tu preferencia de correos.");
+    }
+    setMsg(on ? "Recibirás consejos y tu resumen semanal." : "Ya no te enviaremos consejos ni el resumen semanal.");
   }
 
   function saveTypedLocation() {
@@ -438,6 +452,22 @@ export default function AccountPage() {
                 Guardar
               </button>
             </div>
+          </div>
+
+          <div className="card mt">
+            <h3 style={{ fontSize: 18, marginTop: 0 }}>Correos</h3>
+            <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={emailsOn}
+                onChange={(e) => toggleEmails(e.target.checked)}
+                disabled={!hasBusiness}
+                style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+              />
+              <span style={{ fontSize: 14, lineHeight: 1.45 }}>
+                Recibir consejos para arrancar y un resumen semanal de tu negocio (los lunes)
+              </span>
+            </label>
           </div>
         </>
       )}

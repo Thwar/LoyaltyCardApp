@@ -1,13 +1,8 @@
 import "server-only";
 import { PLANS, getPlan, type PlanId } from "./plans";
+import { SITE, SUPPORT, esc, sendEmail } from "./email";
 
-// "Your paid plan is active" email to a business owner, sent through Resend
-// (https://resend.com/docs/api-reference/emails/send-email). Needs RESEND_API_KEY
-// and a sender on a domain verified in Resend; EMAIL_FROM overrides the sender.
-
-const SITE = "https://www.soycasero.com";
-const SUPPORT = "admin@soycasero.com";
-const FROM = process.env.EMAIL_FROM || `SoyCasero <${SUPPORT}>`;
+// "Your paid plan is active" email to a business owner (sent via lib/email.ts).
 
 // Same pill colors as .plan-cafe / .plan-negocio in globals.css.
 const BADGE: Record<PlanId, { bg: string; fg: string }> = {
@@ -15,10 +10,6 @@ const BADGE: Record<PlanId, { bg: string; fg: string }> = {
   cafe: { bg: "#ffe0b2", fg: "#e65100" },
   negocio: { bg: "#d1c4e9", fg: "#4527a0" },
 };
-
-function esc(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-}
 
 function fmtDate(ts: number): string {
   return new Date(ts).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "America/La_Paz" });
@@ -62,7 +53,7 @@ export function renderPlanActivatedEmail(opts: { businessName: string; plan: Pla
     p.id === "negocio"
       ? ""
       : `<p style="margin:24px 0 0;padding-top:20px;border-top:1px solid #e9ecef;font-size:14px;line-height:1.5;color:#7f8c8d;">¿Quieres más tarjetas, cajeros, membresías VIP o quitar la marca SoyCasero de tus pases? Pregúntanos por el plan <span style="display:inline-block;background:${BADGE.negocio.bg};color:${BADGE.negocio.fg};font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.4px;padding:1px 8px;border-radius:999px;vertical-align:1px;">Negocio</span>.</p>`;
-  const font = `"Baloo Bhaijaan 2","Baloo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif`;
+  const font = `'Baloo Bhaijaan 2','Baloo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;
 
   const html = `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(subject)}</title>
@@ -113,15 +104,5 @@ ${upsell}
 
 // Sends the email. Returns the Resend message id; throws with Resend's message on failure.
 export async function sendPlanActivatedEmail(opts: { to: string; businessName: string; plan: PlanId; planExpiresAt: number | null }): Promise<string> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) throw new Error("RESEND_API_KEY no está configurada.");
-  const { subject, html, text } = renderPlanActivatedEmail(opts);
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [opts.to], reply_to: SUPPORT, subject, html, text }),
-  });
-  const json = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
-  if (!res.ok || !json.id) throw new Error(json.message || `Resend respondió ${res.status}.`);
-  return json.id;
+  return sendEmail({ to: opts.to, ...renderPlanActivatedEmail(opts) });
 }
