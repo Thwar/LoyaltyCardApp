@@ -41,6 +41,7 @@ const PLANS = [
       { t: "Apple & Google Wallet", ok: true },
       { t: "Logo y colores personalizados", ok: true },
       { t: "Avisos de bienvenida y de premio", ok: true },
+      { t: "Recordatorios automáticos", ok: true },
       { t: "Programa de referidos", ok: true },
       { t: "Mensajes promocionales", ok: false },
     ],
@@ -90,7 +91,7 @@ const FAQS = [
   { q: "¿Funciona en iPhone y Android?", a: "Sí, en ambos. Un mismo QR sirve para los dos sistemas." },
   { q: "¿Necesito un lector o equipo especial?", a: "No. Solo tu celular o computadora con internet. Pones el QR en el mostrador y listo. Para sumar sellos puedes escanear el código del casero con la cámara o escribirlo." },
   { q: "¿Cuánto cuesta?", a: "Hay un plan gratis para siempre. Los planes de pago arrancan en Bs 99/mes, sin contratos." },
-  { q: "¿Puedo enviar promociones a mis caseros?", a: "Sí. Con los planes de pago envías promociones, recordatorios o avisos al celular de todos tus caseros, con un límite diario para no saturar. En el plan Negocio puedes enviarlos por segmento (por ejemplo, solo a quienes se alejaron). Y con el programa de referidos —incluido en todos los planes— tus caseros invitan a sus amigos y ganan un sello." },
+  { q: "¿Puedo enviar promociones a mis caseros?", a: "Sí. Con los planes de pago envías promociones, recordatorios o avisos al celular de todos tus caseros, con un límite diario para no saturar. En el plan Negocio puedes enviarlos por segmento (por ejemplo, solo a quienes se alejaron). Los recordatorios automáticos están incluidos en todos los planes. Y con el programa de referidos —incluido en todos los planes— tus caseros invitan a sus amigos y ganan un sello." },
   { q: "¿Tienen tarjetas de membresía para gimnasios o clubes?", a: "Sí. En el plan Negocio puedes crear una tarjeta de membresía (socios VIP): identifica a tus socios, controla su vencimiento y, si quieres, sus visitas. El socio la guarda en su wallet y tu equipo registra visitas escaneando su código." },
 ];
 
@@ -360,7 +361,7 @@ export default function Home() {
               </li>
               <li>
                 <Check size={18} />
-                <span>Recupera caseros dormidos con un “¡Te extrañamos!” (plan Negocio)</span>
+                <span>Recupera caseros dormidos con un “¡Te extrañamos!” automático (todos los planes)</span>
               </li>
             </ul>
           </div>
