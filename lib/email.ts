@@ -9,6 +9,11 @@ export const SITE = "https://www.soycasero.com";
 export const SUPPORT = "admin@soycasero.com";
 const FROM = process.env.EMAIL_FROM || `SoyCasero <${SUPPORT}>`;
 export const FONT = `'Baloo Bhaijaan 2','Baloo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;
+const FACEBOOK = "https://www.facebook.com/SoyCasero";
+const INSTAGRAM = "https://www.instagram.com/soycasero.bo/";
+// "Síguenos" line for the bottom of every email.
+export const SOCIAL_HTML = `Síguenos en <a href="${FACEBOOK}" style="color:#e53935;text-decoration:none;">Facebook</a> · <a href="${INSTAGRAM}" style="color:#e53935;text-decoration:none;">Instagram</a>`;
+export const SOCIAL_TEXT = `Síguenos: Facebook ${FACEBOOK} · Instagram ${INSTAGRAM}`;
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -46,7 +51,7 @@ ${opts.bodyHtml}
 <a href="${opts.cta.href}" style="display:block;padding:15px 18px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;font-family:${FONT};">${esc(opts.cta.label)} →</a>
 </td></tr></table>
 </td></tr>
-<tr><td align="center" style="padding:22px 10px 0;font-size:13px;line-height:1.5;color:#7f8c8d;font-family:${FONT};">¿Dudas? Responde a este correo o escríbenos a <a href="mailto:${SUPPORT}" style="color:#e53935;text-decoration:none;">${SUPPORT}</a><br>— El equipo de SoyCasero${
+<tr><td align="center" style="padding:22px 10px 0;font-size:13px;line-height:1.5;color:#7f8c8d;font-family:${FONT};">¿Dudas? Responde a este correo o escríbenos a <a href="mailto:${SUPPORT}" style="color:#e53935;text-decoration:none;">${SUPPORT}</a><br>— El equipo de SoyCasero<br><br>${SOCIAL_HTML}${
     opts.footerNote ? `<br><br><span style="font-size:12px;">${opts.footerNote}</span>` : ""
   }</td></tr>
 </table></td></tr></table>

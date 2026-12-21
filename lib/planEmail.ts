@@ -1,6 +1,6 @@
 import "server-only";
 import { PLANS, getPlan, type PlanId } from "./plans";
-import { SITE, SUPPORT, esc, sendEmail } from "./email";
+import { SITE, SUPPORT, SOCIAL_HTML, SOCIAL_TEXT, esc, sendEmail } from "./email";
 
 // "Your paid plan is active" email to a business owner (sent via lib/email.ts).
 
@@ -79,7 +79,7 @@ export function renderPlanActivatedEmail(opts: { businessName: string; plan: Pla
 </td></tr></table>
 ${upsell}
 </td></tr>
-<tr><td align="center" style="padding:22px 10px 0;font-size:13px;line-height:1.5;color:#7f8c8d;font-family:${font};">¿Dudas? Responde a este correo o escríbenos a <a href="mailto:${SUPPORT}" style="color:#e53935;text-decoration:none;">${SUPPORT}</a><br>— El equipo de SoyCasero</td></tr>
+<tr><td align="center" style="padding:22px 10px 0;font-size:13px;line-height:1.5;color:#7f8c8d;font-family:${font};">¿Dudas? Responde a este correo o escríbenos a <a href="mailto:${SUPPORT}" style="color:#e53935;text-decoration:none;">${SUPPORT}</a><br>— El equipo de SoyCasero<br><br>${SOCIAL_HTML}</td></tr>
 </table></td></tr></table>
 </body></html>`;
 
@@ -97,6 +97,8 @@ ${upsell}
     "",
     `¿Dudas? Responde a este correo o escríbenos a ${SUPPORT}.`,
     "— El equipo de SoyCasero",
+    "",
+    SOCIAL_TEXT,
   ].join("\n");
 
   return { subject, html, text };
