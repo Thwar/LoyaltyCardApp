@@ -5,7 +5,7 @@ import { ConfirmBar } from "@/components/ConfirmBar";
 import { MembershipCardVisual } from "@/components/MembershipCardVisual";
 import { TiltWrap } from "@/components/TiltWrap";
 import { QrCode } from "@/components/QrCode";
-import { StatCard, fmtDay, normalizeHex, fileToResizedPng } from "@/components/dashboard/shared";
+import { LogoButton, StatCard, fmtDay, normalizeHex, fileToResizedPng } from "@/components/dashboard/shared";
 import { CARD_COLOR_CHOICES } from "@/lib/theme";
 import { MembersList, MemberModal } from "@/components/dashboard/membership/MembersList";
 import { MemberVerifyBox, AddMemberForm } from "@/components/dashboard/membership/MemberTools";
@@ -425,7 +425,7 @@ function MembershipForm({ existing, businessName, onSaved }: { existing?: Member
               </button>
             </div>
           )}
-          <input type="file" accept="image/*" onChange={onPickLogo} />
+          <LogoButton hasLogo={!!logo} onChange={onPickLogo} />
         </div>
 
         <button className="btn btn-primary mt" onClick={save} disabled={saving}>

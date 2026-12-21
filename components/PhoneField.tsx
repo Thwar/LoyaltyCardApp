@@ -30,9 +30,9 @@ export function PhoneField({
 }) {
   return (
     <div className="field">
-      <label>Celular</label>
+      <label htmlFor="phone">Celular</label>
       <div className="row" style={{ gap: 8 }}>
-        <select className="input" style={{ width: "auto", flex: "0 0 auto" }} value={countryCode} onChange={(e) => onCountryCode(e.target.value)}>
+        <select className="input" aria-label="Código de país" autoComplete="tel-country-code" style={{ width: "auto", flex: "0 0 auto" }} value={countryCode} onChange={(e) => onCountryCode(e.target.value)}>
           {COUNTRY_CODES.map((c) => (
             <option key={c.code} value={c.code}>
               {c.name} {c.code}
@@ -40,8 +40,11 @@ export function PhoneField({
           ))}
         </select>
         <input
+          id="phone"
           className="input"
           type="tel"
+          autoComplete="tel-national"
+          required
           inputMode="numeric"
           value={phone}
           onChange={(e) => onPhone(e.target.value.replace(/\D/g, ""))}

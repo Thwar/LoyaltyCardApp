@@ -6,7 +6,7 @@ import { ConfirmBar } from "@/components/ConfirmBar";
 import { UpgradeButton } from "@/components/dashboard/shared";
 import { SEGMENTS, inSegment, type Segment } from "@/lib/segments";
 import type { Business, CustomerCard, LoyaltyCard } from "@/lib/types";
-import type { PlanInfo } from "@/lib/plans";
+import { PLANS, type PlanInfo } from "@/lib/plans";
 
 /* Comunicación tab: compose and send a broadcast to a segment of caseros.
    Split out of app/dashboard/page.tsx. */
@@ -92,18 +92,37 @@ export function ComunicacionTab({ business, planInfo, customers, cards, onChange
     return () => clearInterval(id);
   }, []);
 
-  const paid = planInfo.paid && planInfo.broadcastsPerDay > 0;
+  // Free plan: show what the feature does instead of a form they can't use.
+  if (!planInfo.broadcastsPerDay) {
+    return (
+      <div className="card mt">
+        <h3 style={{ fontSize: 18, marginTop: 0 }}>Mensajes a tus caseros</h3>
+        <p className="muted" style={{ marginTop: 0, lineHeight: 1.5 }}>
+          Escribe una promoción o un aviso y le llega al celular a todos tus caseros. Por ejemplo:
+        </p>
+        <NotifPreview businessName={business.name} logoPng={business.logoPng || cards[0]?.logoPng} color={cards[0]?.cardColor || "#E53935"} text="¡Solo hoy, doble sello! 🎉 Te esperamos." />
+        <p style={{ display: "flex", gap: 8, margin: "16px 0 0", fontSize: 14, lineHeight: 1.5 }}>
+          <Lock size={16} aria-hidden style={{ flex: "0 0 auto", marginTop: 3 }} />
+          <span>
+            Disponible en el plan Café (hasta {PLANS.cafe.broadcastsPerDay} mensajes al día) y Negocio (hasta {PLANS.negocio.broadcastsPerDay}, también por
+            grupos de caseros).
+          </span>
+        </p>
+        <UpgradeButton text="Hola, quiero mejorar mi plan de SoyCasero para enviar mensajes a mis caseros." />
+      </div>
+    );
+  }
 
   const day = 24 * 60 * 60 * 1000;
-  const history = paid ? business.broadcastHistory || [] : [];
+  const history = business.broadcastHistory || [];
   const resetAt = business.broadcastRateResetAt || 0;
   const recent = history.filter((h) => now - h.at < day && h.at > resetAt);
-  const perDay = planInfo.broadcastsPerDay || 1; // denominator for display (free → 1)
+  const perDay = planInfo.broadcastsPerDay;
   const usedToday = recent.length;
   const gapMs = planInfo.broadcastGapHours * 60 * 60 * 1000;
   const lastAt = recent.length ? Math.max(...recent.map((h) => h.at)) : 0;
-  const dayLimitHit = paid && usedToday >= perDay;
-  const gapHit = paid && gapMs > 0 && lastAt > 0 && now - lastAt < gapMs;
+  const dayLimitHit = usedToday >= perDay;
+  const gapHit = gapMs > 0 && lastAt > 0 && now - lastAt < gapMs;
   const blocked = dayLimitHit || gapHit;
 
   // When can they send again, and over what window (for the progress bar fill).
@@ -158,17 +177,17 @@ export function ComunicacionTab({ business, planInfo, customers, cards, onChange
   }
 
   return (
-    <div className="card mt" style={{ position: "relative", overflow: "hidden" }}>
+    <div className="card mt">
       <h3 style={{ fontSize: 18, marginTop: 0 }}>Mensajes a tus caseros</h3>
       <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>
         Envía una promoción, recordatorio o aviso al wallet de todos tus caseros.
-        {paid ? ` Tu plan ${planInfo.label} permite ${planInfo.broadcastsPerDay} mensaje(s) al día${planInfo.broadcastGapHours ? `, con ${planInfo.broadcastGapHours}h entre cada uno` : ""}.` : ""}
+        {` Tu plan ${planInfo.label} permite ${planInfo.broadcastsPerDay} mensaje(s) al día${planInfo.broadcastGapHours ? `, con ${planInfo.broadcastGapHours}h entre cada uno` : ""}.`}
       </p>
       {/* Google's cap is on their side, not ours, and it's shared with the avisos a
           casero gets for completing or canjeando a card — so on a busy day a message
           can land on the tarjeta without sounding. Say so up front instead of letting
           the owner assume every send buzzes. */}
-      {paid && planInfo.broadcastsPerDay > 3 && (
+      {planInfo.broadcastsPerDay > 3 && (
         <p className="muted" style={{ marginTop: -4, fontSize: 12 }}>
           En Android, Google permite hasta 3 avisos sonoros por tarjeta al día (compartidos con los de tarjeta
           completa y canje). Los demás mensajes igual llegan a la tarjeta, solo que sin sonar. En iPhone no hay
@@ -176,146 +195,120 @@ export function ComunicacionTab({ business, planInfo, customers, cards, onChange
         </p>
       )}
 
-      <div style={paid ? undefined : { filter: "blur(5px)", userSelect: "none", pointerEvents: "none" }} aria-hidden={!paid}>
-        {/* Send status: progress bar + "usados/permitidos" + countdown */}
-        <div style={{ background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 14px", marginBottom: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: blocked ? "var(--text-secondary)" : "#15803d" }}>{blocked ? "Próximo envío disponible" : "✓ Listo para enviar"}</span>
-            <strong style={{ fontSize: 15 }}>
-              {usedToday}/{perDay}
-              <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>
-                {" "}
-                usados hoy
-              </span>
-            </strong>
-          </div>
-          <div style={{ height: 8, borderRadius: 999, background: "var(--border)", overflow: "hidden" }}>
-            <div
-              style={{
-                height: "100%",
-                width: `${pct}%`,
-                background: blocked ? "#E53935" : "#16a34a",
-                transition: "width 1s linear",
-              }}
-            />
-          </div>
-          {blocked && (
-            <p style={{ fontSize: 13, marginTop: 8, marginBottom: 0 }}>
-              Podrás enviar otro mensaje en <strong>{fmtCountdown(remainingMs)}</strong>
-            </p>
-          )}
+      {/* Send status: progress bar + "usados/permitidos" + countdown */}
+      <div style={{ background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 14px", marginBottom: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: blocked ? "var(--text-secondary)" : "#15803d" }}>{blocked ? "Próximo envío disponible" : "✓ Listo para enviar"}</span>
+          <strong style={{ fontSize: 15 }}>
+            {usedToday}/{perDay}
+            <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>
+              {" "}
+              usados hoy
+            </span>
+          </strong>
         </div>
-
-        {err && <div className="error-box">{err}</div>}
-        {msg && <div className="success-box">{msg}</div>}
-
-        <div className={history.length > 0 ? "dash-cols" : undefined}>
-          <div>
-            <div className="field">
-              <label>Enviar a</label>
-              <select className="input" value={segment} onChange={(e) => { setConfirmDup(false); setSegment(e.target.value as Segment); }}>
-                {SEGMENTS.map((s) => (
-                  <option key={s.id} value={s.id} disabled={!planInfo.segments && s.id !== "all"}>
-                    {s.label}
-                    {!planInfo.segments && s.id !== "all" ? " (Negocio)" : ""}
-                  </option>
-                ))}
-              </select>
-              <p className="muted" style={{ fontSize: 12, marginTop: 4, marginBottom: 0 }}>
-                {planInfo.segments ? `${segCount} casero(s) en este grupo` : "Mejora al plan Negocio para enviar por segmento (lapsos, casi-completan, VIP…)."}
-              </p>
-            </div>
-
-            <div className="field">
-              <label>Mensaje</label>
-              <textarea ref={msgRef} className="input" rows={3} value={message} onChange={(e) => { setConfirmDup(false); setMessage(e.target.value); }} placeholder="Ej: ¡Hoy 2x1 en cafés! ☕ Ven y suma sellos." maxLength={160} />
-              <p className="muted" style={{ fontSize: 12, marginTop: 4, marginBottom: 0 }}>
-                {message.length}/160
-              </p>
-            </div>
-
-            {/* Live preview: how the notification lands on the casero's phone */}
-            <div className="field">
-              <label>Vista previa</label>
-              <NotifPreview businessName={business.name} logoPng={business.logoPng || cards[0]?.logoPng} color={cards[0]?.cardColor || "#E53935"} text={message.trim()} />
-            </div>
-
-            {confirmDup ? (
-              <ConfirmBar
-                message={`Ya enviaste este mismo mensaje ${dupAgo}. Enviarlo de nuevo consume otro de tus envíos del día.`}
-                confirmLabel="Enviar de nuevo"
-                onConfirm={() => send({ skipDupCheck: true })}
-                onCancel={() => setConfirmDup(false)}
-                busy={busy}
-              />
-            ) : (
-              <button className="btn btn-primary" onClick={() => send()} disabled={busy || blocked || !message.trim() || segCount === 0}>
-                {busy ? "Enviando…" : segCount === 0 ? "Sin caseros en este grupo" : `Enviar a ${segCount} casero(s)`}
-              </button>
-            )}
-
-          </div>
-
-          {history.length > 0 && (
-            <div>
-              <h4 style={{ fontSize: 14, margin: "0 0 8px" }}>Historial de mensajes</h4>
-              <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-                {history
-                  .slice()
-                  .reverse()
-                  .map((h) => (
-                    <li key={h.at} style={{ background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 14, wordBreak: "break-word" }}>{h.message}</div>
-                        <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                          {new Date(h.at).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}
-                          {h.segment ? ` · ${h.segment}` : ""}
-                          {h.count != null ? ` · ${h.count} casero(s)` : ""}
-                        </div>
-                      </span>
-                      <button
-                        className="btn btn-sm btn-ghost"
-                        style={{ width: "auto", flex: "0 0 auto" }}
-                        title="Copiar este mensaje al editor"
-                        onClick={() => {
-                          setMessage(h.message);
-                          msgRef.current?.focus();
-                          msgRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-                        }}
-                      >
-                        Usar de nuevo
-                      </button>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          )}
+        <div style={{ height: 8, borderRadius: 999, background: "var(--border)", overflow: "hidden" }}>
+          <div
+            style={{
+              height: "100%",
+              width: `${pct}%`,
+              background: blocked ? "#E53935" : "#16a34a",
+              transition: "width 1s linear",
+            }}
+          />
         </div>
+        {blocked && (
+          <p style={{ fontSize: 13, marginTop: 8, marginBottom: 0 }}>
+            Podrás enviar otro mensaje en <strong>{fmtCountdown(remainingMs)}</strong>
+          </p>
+        )}
       </div>
 
-      {!paid && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 6,
-            background: "rgba(255,255,255,0.55)",
-            textAlign: "center",
-            padding: 16,
-          }}
-        >
-          <Lock size={22} aria-hidden />
-          <strong>Mensajes a tus caseros</strong>
-          <span className="muted" style={{ fontSize: 13, maxWidth: 320 }}>
-            Mejora al plan Café o Negocio para enviar promociones, recordatorios y avisos a todos tus caseros.
-          </span>
-          <UpgradeButton text="Hola, quiero mejorar mi plan de SoyCasero para enviar mensajes a mis caseros." />
+      {err && <div className="error-box">{err}</div>}
+      {msg && <div className="success-box">{msg}</div>}
+
+      <div className={history.length > 0 ? "dash-cols" : undefined}>
+        <div>
+          <div className="field">
+            <label>Enviar a</label>
+            <select className="input" value={segment} onChange={(e) => { setConfirmDup(false); setSegment(e.target.value as Segment); }}>
+              {SEGMENTS.map((s) => (
+                <option key={s.id} value={s.id} disabled={!planInfo.segments && s.id !== "all"}>
+                  {s.label}
+                  {!planInfo.segments && s.id !== "all" ? " (Negocio)" : ""}
+                </option>
+              ))}
+            </select>
+            <p className="muted" style={{ fontSize: 12, marginTop: 4, marginBottom: 0 }}>
+              {planInfo.segments ? `${segCount} casero(s) en este grupo` : "Mejora al plan Negocio para enviar por segmento (lapsos, casi-completan, VIP…)."}
+            </p>
+          </div>
+
+          <div className="field">
+            <label>Mensaje</label>
+            <textarea ref={msgRef} className="input" rows={3} value={message} onChange={(e) => { setConfirmDup(false); setMessage(e.target.value); }} placeholder="Ej: ¡Hoy 2x1 en cafés! ☕ Ven y suma sellos." maxLength={160} />
+            <p className="muted" style={{ fontSize: 12, marginTop: 4, marginBottom: 0 }}>
+              {message.length}/160
+            </p>
+          </div>
+
+          {/* Live preview: how the notification lands on the casero's phone */}
+          <div className="field">
+            <label>Vista previa</label>
+            <NotifPreview businessName={business.name} logoPng={business.logoPng || cards[0]?.logoPng} color={cards[0]?.cardColor || "#E53935"} text={message.trim()} />
+          </div>
+
+          {confirmDup ? (
+            <ConfirmBar
+              message={`Ya enviaste este mismo mensaje ${dupAgo}. Enviarlo de nuevo consume otro de tus envíos del día.`}
+              confirmLabel="Enviar de nuevo"
+              onConfirm={() => send({ skipDupCheck: true })}
+              onCancel={() => setConfirmDup(false)}
+              busy={busy}
+            />
+          ) : (
+            <button className="btn btn-primary" onClick={() => send()} disabled={busy || blocked || !message.trim() || segCount === 0}>
+              {busy ? "Enviando…" : segCount === 0 ? "Sin caseros en este grupo" : `Enviar a ${segCount} casero(s)`}
+            </button>
+          )}
+
         </div>
-      )}
+
+        {history.length > 0 && (
+          <div>
+            <h4 style={{ fontSize: 14, margin: "0 0 8px" }}>Historial de mensajes</h4>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+              {history
+                .slice()
+                .reverse()
+                .map((h) => (
+                  <li key={h.at} style={{ background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 14, wordBreak: "break-word" }}>{h.message}</div>
+                      <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                        {new Date(h.at).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}
+                        {h.segment ? ` · ${h.segment}` : ""}
+                        {h.count != null ? ` · ${h.count} casero(s)` : ""}
+                      </div>
+                    </span>
+                    <button
+                      className="btn btn-sm btn-ghost"
+                      style={{ width: "auto", flex: "0 0 auto" }}
+                      title="Copiar este mensaje al editor"
+                      onClick={() => {
+                        setMessage(h.message);
+                        msgRef.current?.focus();
+                        msgRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                      }}
+                    >
+                      Usar de nuevo
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

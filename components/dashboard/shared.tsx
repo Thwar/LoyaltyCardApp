@@ -1,5 +1,6 @@
 "use client";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { ImageUp } from "lucide-react";
 import { whatsappLink } from "@/lib/contact";
 
 // Small presentational pieces and date formatters shared across the dashboard's
@@ -53,6 +54,28 @@ export function DetailRow({ label, value }: { label: string; value: ReactNode })
       <span className="muted">{label}</span>
       <span style={{ fontWeight: 600, textAlign: "right" }}>{value}</span>
     </div>
+  );
+}
+
+// File picker styled as a button: the browser's own control is tiny and not in Spanish everywhere.
+export function LogoButton({ hasLogo, onChange }: { hasLogo: boolean; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className="btn btn-outline" style={{ width: "auto", gap: 8 }} onClick={() => ref.current?.click()}>
+        <ImageUp size={18} aria-hidden /> {hasLogo ? "Cambiar logo" : "Subir logo"}
+      </button>
+      <input
+        ref={ref}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          onChange(e);
+          e.target.value = ""; // so the same file can be picked again after "Quitar"
+        }}
+      />
+    </>
   );
 }
 
