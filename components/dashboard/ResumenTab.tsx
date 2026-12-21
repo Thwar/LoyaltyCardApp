@@ -220,12 +220,12 @@ export function ResumenTab({
         >
           <div className="row spread" style={{ alignItems: "center", marginBottom: 12 }}>
             <h3 style={{ fontSize: 17, margin: 0 }}>👥 Caseros activos</h3>
-            <span style={{ fontWeight: 800, fontSize: 22, color: nearLimit ? "#c62828" : "inherit" }}>{limitLabel}</span>
+            <span style={{ fontWeight: 800, fontSize: 22, color: nearLimit ? "#b71c1c" : "inherit" }}>{limitLabel}</span>
           </div>
           <div className="progress" style={nearLimit ? { background: "#fff" } : undefined}>
             <div className="progress-fill" style={{ width: `${pct}%`, background: nearLimit ? "#c62828" : undefined }} />
           </div>
-          <p style={{ fontSize: 14, marginTop: 10, marginBottom: 0, color: nearLimit ? "#c62828" : "var(--text-secondary)", fontWeight: nearLimit ? 600 : 400 }}>
+          <p style={{ fontSize: 14, marginTop: 10, marginBottom: 0, color: nearLimit ? "#b71c1c" : "var(--text-secondary)", fontWeight: nearLimit ? 600 : 400 }}>
             {atLimit ? "⚠️ " : ""}
             {remainingText}
           </p>

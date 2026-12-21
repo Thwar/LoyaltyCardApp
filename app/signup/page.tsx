@@ -6,6 +6,8 @@ import { createUserWithEmailAndPassword } from "firebase/auth";
 import { getClientAuth } from "@/lib/firebaseClient";
 import { authedFetch } from "@/lib/clientApi";
 import { authErrorMessage } from "@/lib/authErrors";
+import { PLANS } from "@/lib/plans";
+import { PasswordField } from "@/components/PasswordField";
 import { DEFAULT_COUNTRY_CODE, PhoneField } from "@/components/PhoneField";
 import { SetupHelp } from "@/components/SetupHelp";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -70,28 +72,30 @@ export default function SignupPage() {
       <h1 style={{ fontSize: 26 }}>Crea tu cuenta</h1>
       <p className="muted" style={{ marginBottom: 20 }}>
         Crea la tarjeta de sellos de tu negocio en minutos.
+        <br />
+        <strong style={{ color: "var(--text)" }}>Gratis hasta {PLANS.gratis.maxClients} caseros · Sin tarjeta de crédito</strong>
       </p>
-
-      {error && <div className="error-box">{error}</div>}
 
       <form onSubmit={onSubmit}>
         <div className="field">
-          <label>Nombre completo</label>
-          <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Ej: Rubén Pérez" />
+          <label htmlFor="fullName">Nombre completo</label>
+          <input id="fullName" className="input" autoComplete="name" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Ej: Rubén Pérez" />
         </div>
         <div className="field">
-          <label>Nombre del negocio</label>
-          <input className="input" value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Ej: Café Central" />
+          <label htmlFor="businessName">Nombre del negocio</label>
+          <input id="businessName" className="input" autoComplete="organization" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="Ej: Café Central" />
         </div>
         <div className="field">
-          <label>Correo electrónico</label>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" required disabled={accountCreated} />
+          <label htmlFor="email">Correo electrónico</label>
+          <input id="email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" required disabled={accountCreated} />
         </div>
         <PhoneField countryCode={countryCode} onCountryCode={setCountryCode} phone={phone} onPhone={setPhone} />
-        <div className="field">
-          <label>Contraseña</label>
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" required disabled={accountCreated} />
-        </div>
+        <PasswordField value={password} onChange={setPassword} autoComplete="new-password" placeholder="Mínimo 6 caracteres" minLength={6} disabled={accountCreated} />
+        {error && (
+          <div className="error-box mt" role="alert">
+            {error}
+          </div>
+        )}
         <button className="btn btn-primary mt" type="submit" disabled={loading}>
           {accountCreated ? (loading ? "Guardando…" : "Guardar mi negocio") : loading ? "Creando…" : "Crear mi cuenta"}
         </button>

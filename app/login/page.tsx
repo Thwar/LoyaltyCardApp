@@ -5,6 +5,7 @@ import Link from "next/link";
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { getClientAuth } from "@/lib/firebaseClient";
 import { authErrorMessage } from "@/lib/authErrors";
+import { PasswordField } from "@/components/PasswordField";
 import { SiteFooter } from "@/components/SiteFooter";
 
 export default function LoginPage() {
@@ -64,18 +65,15 @@ export default function LoginPage() {
 
       <form onSubmit={onSubmit}>
         <div className="field">
-          <label>Correo electrónico</label>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <label htmlFor="email">Correo electrónico</label>
+          <input id="email" className="input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
-        <div className="field">
-          <label>Contraseña</label>
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </div>
-        <div style={{ textAlign: "right", marginTop: 6 }}>
+        <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
+        <div style={{ textAlign: "right", marginTop: -8 }}>
           <button
             type="button"
             onClick={onForgotPassword}
-            style={{ background: "none", border: "none", padding: 0, color: "var(--primary)", fontSize: 13, cursor: "pointer" }}
+            style={{ background: "none", border: "none", padding: "12px 0", color: "var(--primary)", fontFamily: "inherit", fontSize: 14, cursor: "pointer" }}
           >
             ¿Olvidaste tu contraseña?
           </button>

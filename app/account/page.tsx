@@ -10,7 +10,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmBar } from "@/components/ConfirmBar";
 import { effectivePlan, getPlan, type PlanId } from "@/lib/plans";
 import { whatsappLink } from "@/lib/contact";
-import { UpgradeButton } from "@/components/dashboard/shared";
+import { LogoButton, UpgradeButton } from "@/components/dashboard/shared";
 import { parseLatLng } from "@/lib/geo";
 
 // Read an image file and downscale to a small PNG data URL (keeps uploads tiny).
@@ -394,7 +394,7 @@ export default function AccountPage() {
                   </button>
                 </div>
               )}
-              <input type="file" accept="image/*" onChange={onPickLogo} />
+              <LogoButton hasLogo={!!logo} onChange={onPickLogo} />
             </div>
             <div className="field">
               <label>Descripción</label>

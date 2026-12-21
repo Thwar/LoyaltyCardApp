@@ -5,7 +5,7 @@ import { authedFetch } from "@/lib/clientApi";
 import { CardPreview } from "@/components/CardPreview";
 import { DEFAULT_COUNTRY_CODE, PhoneField } from "@/components/PhoneField";
 import { SetupHelp } from "@/components/SetupHelp";
-import { normalizeHex, fileToResizedPng } from "@/components/dashboard/shared";
+import { LogoButton, normalizeHex, fileToResizedPng } from "@/components/dashboard/shared";
 import { CARD_COLOR_CHOICES, CARD_DEFAULTS, COOLDOWN_CHOICES } from "@/lib/theme";
 import { ALMOST_AFTER_DAYS, COME_BACK_AFTER_DAYS, DEFAULT_MISS_YOU_DAYS, MISS_YOU_CHOICES } from "@/lib/reminderRules";
 import { BIRTHDAY_STAMP_CHOICES, birthdayStamps } from "@/lib/birthdayRules";
@@ -296,7 +296,7 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
                       </button>
                     </div>
                   )}
-                  <input type="file" accept="image/*" onChange={onPickLogo} />
+                  <LogoButton hasLogo={!!logo} onChange={onPickLogo} />
                   <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
                     Se mostrará en lugar del nombre del negocio. Para que se vea bien, usa un logo <strong>horizontal</strong> (apaisado), PNG con fondo transparente, ~480 × 150 px (proporción ~3:1). En
                     Apple Wallet el logo va en una franja pequeña arriba (máx. 160 × 50 pt), así que las imágenes cuadradas se verán chicas.
