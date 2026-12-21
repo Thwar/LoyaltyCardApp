@@ -10,6 +10,7 @@ import { appleConfigured, passDownloadUrl } from "@/lib/appleWallet";
 import { effectivePlan } from "@/lib/plans";
 import { allowRequest, clientIp } from "@/lib/rateLimit";
 import { nameMatches } from "@/lib/identity";
+import { parseBirthday } from "@/lib/birthdayRules";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -72,7 +73,9 @@ export async function POST(req: Request) {
     const phone = String(body.phone || "").trim();
     const marketingConsent = body.marketingConsent === true;
     const referrerId = String(body.ref || "").trim();
+    const birthday = parseBirthday(body.birthday); // optional "MM-DD"
 
+    if (body.birthday && !birthday) return NextResponse.json({ error: "Revisa la fecha de tu cumpleaños." }, { status: 400 });
     if (!loyaltyCardId) return NextResponse.json({ error: "Falta la tarjeta." }, { status: 400 });
     if (!name) return NextResponse.json({ error: "Tu nombre es obligatorio." }, { status: 400 });
     if (!email) return NextResponse.json({ error: "El correo electrónico es obligatorio." }, { status: 400 });
@@ -99,6 +102,7 @@ export async function POST(req: Request) {
     let clientName = name;
     let clientPhone = phone;
     let clientConsent = marketingConsent;
+    let clientBirthday = birthday;
     if (!clientSnap.empty) {
       const first = clientSnap.docs[0].data() as CustomerCard;
 
@@ -118,13 +122,17 @@ export async function POST(req: Request) {
       clientName = first.customerName || name;
       clientPhone = first.customerPhone || phone;
       clientConsent = first.marketingConsent === true || marketingConsent; // consent is sticky per client
+      // A birthday on record is kept: re-enrolling can't move it to "today" for another gift.
+      clientBirthday = clientSnap.docs.map((d) => (d.data() as CustomerCard).birthday).find(Boolean) || birthday;
 
-      // Already enrolled in THIS card? Return it (honoring a re-opt-in).
+      // Already enrolled in THIS card? Return it (honoring a re-opt-in, or a first birthday).
       const sameCard = clientSnap.docs.find((d) => (d.data() as CustomerCard).loyaltyCardId === loyaltyCardId);
       if (sameCard) {
-        if (clientConsent && sameCard.data().marketingConsent !== true) {
-          await sameCard.ref.update({ marketingConsent: true });
-        }
+        const fix = {
+          ...(clientConsent && sameCard.data().marketingConsent !== true ? { marketingConsent: true } : {}),
+          ...(clientBirthday && !sameCard.data().birthday ? { birthday: clientBirthday, birthdaySetAt: Date.now() } : {}),
+        };
+        if (Object.keys(fix).length) await sameCard.ref.update(fix);
         const customer: CustomerCard = { id: sameCard.id, ...(sameCard.data() as Omit<CustomerCard, "id">) };
         return cardResponse(sameCard.ref, customer, card, true, business);
       }
@@ -169,6 +177,7 @@ export async function POST(req: Request) {
       currentStamps: 1, // welcome stamp
       isRewardClaimed: false,
       marketingConsent: clientConsent,
+      ...(clientBirthday ? { birthday: clientBirthday, birthdaySetAt: Date.now() } : {}),
       cardCode,
       createdAt: Date.now(),
       lastStampDate: Date.now(),

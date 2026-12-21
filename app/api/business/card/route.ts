@@ -10,6 +10,7 @@ import { effectivePlan } from "@/lib/plans";
 import { notifyAllCustomerPasses } from "@/lib/appleNotify";
 import { syncAllGooglePasses } from "@/lib/googleNotify";
 import { MISS_YOU_CHOICES, DEFAULT_MISS_YOU_DAYS } from "@/lib/reminderRules";
+import { BIRTHDAY_STAMP_CHOICES, DEFAULT_BIRTHDAY_STAMPS } from "@/lib/birthdayRules";
 import { COOLDOWN_CHOICES } from "@/lib/theme";
 
 export const runtime = "nodejs";
@@ -58,6 +59,9 @@ export async function POST(req: Request) {
     const stampCooldownHours = COOLDOWN_CHOICES.includes(Number(body.stampCooldownHours)) ? Number(body.stampCooldownHours) : 0;
     // "Invita y gana un sello" (all plans). On unless explicitly turned off.
     const referralsEnabled = body.referralsEnabled !== false;
+    // Birthday gift (all plans). On unless explicitly turned off; 1-3 stamps.
+    const birthdayGift = body.birthdayGift !== false;
+    const birthdayStamps = BIRTHDAY_STAMP_CHOICES.includes(Number(body.birthdayStamps)) ? Number(body.birthdayStamps) : DEFAULT_BIRTHDAY_STAMPS;
 
     if (!Number.isFinite(totalSlots) || totalSlots < CARD_DEFAULTS.MIN_SLOTS || totalSlots > CARD_DEFAULTS.MAX_SLOTS) {
       return NextResponse.json(
@@ -99,6 +103,8 @@ export async function POST(req: Request) {
       missYouDays,
       stampCooldownHours,
       referralsEnabled,
+      birthdayGift,
+      birthdayStamps,
       cardColor,
       textColor,
       stampShape,

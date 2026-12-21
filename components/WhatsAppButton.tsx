@@ -1,11 +1,12 @@
+import { whatsappLink } from "@/lib/whatsapp";
+
 // Floating WhatsApp contact button for the landing page (SME's expected channel).
-const PHONE = "59175983004"; // +591 75983004
 const TEXT = "Hola, quiero más información sobre SoyCasero.";
 
 export function WhatsAppButton() {
   return (
     <a
-      href={`https://wa.me/${PHONE}?text=${encodeURIComponent(TEXT)}`}
+      href={whatsappLink(TEXT)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Escríbenos por WhatsApp"

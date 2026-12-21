@@ -3,6 +3,7 @@ import { Fragment } from "react";
 import { Wallet, QrCode, Bell, Megaphone, Repeat, TrendingUp, Heart, UserPlus, Hand, Eye, Check, X, ArrowRight } from "lucide-react";
 import { CardPreview } from "@/components/CardPreview";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { whatsappLink } from "@/lib/whatsapp";
 
 // Why a business needs this (the persuasion: retention → sales).
 const WHY = [
@@ -42,7 +43,9 @@ const PLANS = [
       { t: "Logo y colores personalizados", ok: true },
       { t: "Avisos de bienvenida y de premio", ok: true },
       { t: "Recordatorios automáticos", ok: true },
+      { t: "Regalo de cumpleaños automático", ok: true },
       { t: "Programa de referidos", ok: true },
+      { t: "Asesoramiento gratis por WhatsApp", ok: true },
       { t: "Mensajes promocionales", ok: false },
     ],
   },
@@ -85,12 +88,15 @@ const PLANS = [
   },
 ];
 
-// Six questions max — the rest of the detail lives in pricing and the dashboard.
+const SETUP_HELP_TEXT = "Hola, quiero asesoramiento gratis para empezar con SoyCasero.";
+
+// Seven questions max — the rest of the detail lives in pricing and the dashboard.
 const FAQS = [
   { q: "¿Mis caseros necesitan descargar una app?", a: "No. La tarjeta se guarda directamente en Apple Wallet o Google Wallet, que ya tienen en su celular." },
   { q: "¿Funciona en iPhone y Android?", a: "Sí, en ambos. Un mismo QR sirve para los dos sistemas." },
   { q: "¿Necesito un lector o equipo especial?", a: "No. Solo tu celular o computadora con internet. Pones el QR en el mostrador y listo. Para sumar sellos puedes escanear el código del casero con la cámara o escribirlo." },
   { q: "¿Cuánto cuesta?", a: "Hay un plan gratis para siempre. Los planes de pago arrancan en Bs 99/mes, sin contratos." },
+  { q: "¿Y si necesito ayuda para empezar?", a: "Te asesoramos gratis, en todos los planes. Escríbenos por WhatsApp y te ayudamos a elegir el premio, crear tu tarjeta y poner tu cartel en el mostrador. Y si después tienes dudas, seguimos ahí." },
   { q: "¿Puedo enviar promociones a mis caseros?", a: "Sí. Con los planes de pago envías promociones, recordatorios o avisos al celular de todos tus caseros, con un límite diario para no saturar. En el plan Negocio puedes enviarlos por segmento (por ejemplo, solo a quienes se alejaron). Los recordatorios automáticos están incluidos en todos los planes. Y con el programa de referidos —incluido en todos los planes— tus caseros invitan a sus amigos y ganan un sello." },
   { q: "¿Tienen tarjetas de membresía para gimnasios o clubes?", a: "Sí. En el plan Negocio puedes crear una tarjeta de membresía (socios VIP): identifica a tus socios, controla su vencimiento y, si quieres, sus visitas. El socio la guarda en su wallet y tu equipo registra visitas escaneando su código." },
 ];
@@ -141,8 +147,8 @@ export default function Home() {
               </Link>
             </div>
             <p style={{ fontSize: 14, opacity: 0.9, margin: "14px 0 0" }}>
-              Gratis para empezar · Sin tarjeta de crédito ·{" "}
-              <Link href="/login" style={{ color: "#fff", textDecoration: "underline", textUnderlineOffset: "3px" }}>
+              Gratis para empezar · Sin tarjeta de crédito · Asesoramiento gratis ·{" "}
+              <Link href="/login" style={{ color: "#fff", textDecoration: "underline", textUnderlineOffset: "3px", whiteSpace: "nowrap" }}>
                 ¿Ya tienes cuenta? Entrar
               </Link>
             </p>
@@ -262,6 +268,13 @@ export default function Home() {
             );
           })}
         </div>
+        <p className="center muted" style={{ maxWidth: 620, margin: "26px auto 0", lineHeight: 1.55 }}>
+          <strong style={{ color: "var(--text)" }}>¿Prefieres no hacerlo solo?</strong> Te asesoramos gratis: elegimos juntos el premio, creamos
+          tu tarjeta y dejamos tu cartel listo para el mostrador.{" "}
+          <a href={whatsappLink(SETUP_HELP_TEXT)} target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary)", fontWeight: 700 }}>
+            Escríbenos por WhatsApp
+          </a>
+        </p>
       </section>
 
       {/* FEATURES — four consolidated benefits */}
@@ -362,6 +375,10 @@ export default function Home() {
               <li>
                 <Check size={18} />
                 <span>Recupera caseros dormidos con un “¡Te extrañamos!” automático (todos los planes)</span>
+              </li>
+              <li>
+                <Check size={18} />
+                <span>🎂 Sellos de regalo en su cumpleaños, automáticos (todos los planes)</span>
               </li>
             </ul>
           </div>

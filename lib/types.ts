@@ -81,6 +81,9 @@ export interface LoyaltyCard {
   // Referral program ("Invita y gana un sello" link on the pass + a stamp for the
   // referrer). Absent = on; false hides the link everywhere and stops new payouts.
   referralsEnabled?: boolean;
+  // Birthday gift (see lib/birthdayRules.ts): stamps on the customer's birthday. Absent = on.
+  birthdayGift?: boolean;
+  birthdayStamps?: number; // 1-3; absent = 1
   cardColor: string;
   textColor?: string;
   stampShape?: StampShape; // stamp icon shape (paid plans); default circle
@@ -114,6 +117,9 @@ export interface CustomerCard {
   lastReminderAt?: number; // last automatic reminder sent (see lib/reminderRules.ts)
   lastReminderKind?: "almost" | "comeBack" | "missYou";
   marketingConsent?: boolean; // opted in (join-form checkbox) to share contact info for marketing
+  birthday?: string; // "MM-DD", optional on the join form (birthday gift); shown to owners like contact info
+  birthdaySetAt?: number; // when the birthday was entered (no gift in the first days after, see lib/birthdayRules.ts)
+  lastBirthdayGiftYear?: number; // year the birthday gift was last given on this card
   referredBy?: string; // the customerCard id that referred this customer (referral program)
   referralRewarded?: boolean; // true once the referrer was paid out (on this customer's first real stamp)
   referralCount?: number; // how many new customers this customer has referred
