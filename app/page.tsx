@@ -151,9 +151,9 @@ export default function Home() {
             <p style={{ fontSize: 14, fontWeight: 600, margin: "20px 0 8px" }}>Funciona con</p>
             <div className="cta-row" style={{ marginTop: 0 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/apple-wallet.png?v=2" alt="Apple Wallet" style={{ height: 44, width: "auto" }} />
+              <img src="/apple-wallet-es.svg" alt="Agregar a Apple Wallet" style={{ height: 40, width: "auto" }} />
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/goole-wallet.svg?v=2" alt="Google Wallet" style={{ height: 44, width: "auto" }} />
+              <img src="/google-wallet-es.svg" alt="Agregar a la Billetera de Google" style={{ height: 40, width: "auto" }} />
             </div>
           </div>
 

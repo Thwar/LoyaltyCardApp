@@ -104,13 +104,13 @@ export default function MembershipCardPage() {
           {showApple && (
             <a href={`/api/wallet/apple/membership/${memberId}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={APPLE_WALLET_BADGE} alt="Añadir a Apple Wallet" style={{ height: 52, width: "auto" }} />
+              <img src={APPLE_WALLET_BADGE} alt="Agregar a Apple Wallet" style={{ height: 52, width: "auto" }} />
             </a>
           )}
           {showGoogle && (
             <a href={info.saveUrl!} target="_blank" rel="noreferrer">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={GOOGLE_WALLET_BADGE} alt="Añadir a Google Wallet" style={{ height: 52, width: "auto" }} />
+              <img src={GOOGLE_WALLET_BADGE} alt="Agregar a la Billetera de Google" style={{ height: 52, width: "auto" }} />
             </a>
           )}
         </div>
