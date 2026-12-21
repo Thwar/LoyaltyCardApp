@@ -10,6 +10,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmBar } from "@/components/ConfirmBar";
 import { effectivePlan, getPlan, type PlanId } from "@/lib/plans";
 import { whatsappLink } from "@/lib/contact";
+import { UpgradeButton } from "@/components/dashboard/shared";
 import { parseLatLng } from "@/lib/geo";
 
 // Read an image file and downscale to a small PNG data URL (keeps uploads tiny).
@@ -633,6 +634,9 @@ function CajeroManager({ max }: { max: number }) {
           }}
         >
           🔒 Mejora al plan Negocio para agregar cajeros.
+          <div>
+            <UpgradeButton text="Hola, quiero el plan Negocio de SoyCasero para agregar cajeros." />
+          </div>
         </div>
       </div>
     );

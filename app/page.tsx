@@ -4,7 +4,7 @@ import { QrCode, Bell, Megaphone, Repeat, TrendingUp, UserPlus, Hand, Eye, Check
 import { CardPreview } from "@/components/CardPreview";
 import { NotificationsDemo, StatsDemo } from "@/components/HomeShowcase";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { FACEBOOK_URL, INSTAGRAM_URL, whatsappLink } from "@/lib/contact";
+import { FACEBOOK_URL, INSTAGRAM_URL, SETUP_HELP_TEXT, whatsappLink } from "@/lib/contact";
 
 // The pitch and the features in one: what the owner gains, and how it works.
 const BENEFITS = [
@@ -83,8 +83,6 @@ const PLANS = [
     ],
   },
 ];
-
-const SETUP_HELP_TEXT = "Hola, quiero asesoramiento gratis para empezar con SoyCasero.";
 
 // Seven questions max — the rest of the detail lives in pricing and the dashboard.
 const FAQS = [

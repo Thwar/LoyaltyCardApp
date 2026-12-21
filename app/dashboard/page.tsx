@@ -122,7 +122,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {!data?.business ? (
+      {!data ? null : !data.business ? (
         <BusinessSetupForm onSaved={load} />
       ) : (
         <CardManager

@@ -4,7 +4,7 @@ import { Lock } from "lucide-react";
 import { authedFetch } from "@/lib/clientApi";
 import { StampBox } from "@/components/dashboard/StampBox";
 import { groupClients, type Client } from "@/components/dashboard/ClientModal";
-import { StatCard } from "@/components/dashboard/shared";
+import { StatCard, UpgradeButton } from "@/components/dashboard/shared";
 import type { CustomerCard, LoyaltyCard } from "@/lib/types";
 import type { PlanInfo } from "@/lib/plans";
 import { whatsappLink } from "@/lib/contact";
@@ -191,8 +191,23 @@ export function ResumenTab({
   const safePage = Math.min(page, pageCount - 1);
   const shown = matches.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
 
+  // Brand-new owner: nobody has joined yet, so the one thing to do is put up the sign.
+  const firstRun = !!onShowQr && customers.length === 0;
+
   return (
     <div>
+      {firstRun && (
+        <div className="card" style={{ marginTop: 14, marginBottom: 16, border: "2px solid var(--primary)" }}>
+          <h2 style={{ fontSize: 19, margin: "0 0 6px" }}>🎉 ¡Tu tarjeta está lista!</h2>
+          <p className="muted" style={{ margin: "0 0 14px", lineHeight: 1.5 }}>
+            Siguiente paso: imprime tu cartel, ponlo en tu mostrador e inscribe a tu primer casero.
+          </p>
+          <button className="btn btn-primary" onClick={onShowQr}>
+            Ver mi cartel
+          </button>
+        </div>
+      )}
+
       {limit != null && (
         <div
           className="card"
@@ -390,6 +405,7 @@ export function ResumenTab({
             <span className="muted" style={{ fontSize: 13, maxWidth: 300 }}>
               Mejora al plan Café o Negocio para ver retención, caseros en riesgo y más.
             </span>
+            {!cajero && <UpgradeButton text="Hola, quiero mejorar mi plan de SoyCasero para ver las analíticas avanzadas." />}
           </div>
         )}
       </div>
@@ -431,10 +447,10 @@ export function ResumenTab({
         </div>
         {clients.length === 0 ? (
           <div className="mt">
-            <p className="muted" style={{ marginBottom: onShowQr ? 12 : 0 }}>
+            <p className="muted" style={{ marginBottom: onShowQr && !firstRun ? 12 : 0 }}>
               Aún no tienes caseros. Comparte el QR de tu tarjeta en el mostrador para inscribir al primero.
             </p>
-            {onShowQr && (
+            {onShowQr && !firstRun && (
               <button className="btn btn-primary" style={{ width: "auto" }} onClick={onShowQr}>
                 Ver mi QR de inscripción
               </button>

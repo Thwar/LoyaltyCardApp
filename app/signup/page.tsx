@@ -6,32 +6,21 @@ import { createUserWithEmailAndPassword } from "firebase/auth";
 import { getClientAuth } from "@/lib/firebaseClient";
 import { authedFetch } from "@/lib/clientApi";
 import { authErrorMessage } from "@/lib/authErrors";
+import { DEFAULT_COUNTRY_CODE, PhoneField } from "@/components/PhoneField";
+import { SetupHelp } from "@/components/SetupHelp";
 import { SiteFooter } from "@/components/SiteFooter";
-
-const COUNTRY_CODES = [
-  { code: "+591", name: "Bolivia" },
-  { code: "+54", name: "Argentina" },
-  { code: "+55", name: "Brasil" },
-  { code: "+56", name: "Chile" },
-  { code: "+57", name: "Colombia" },
-  { code: "+51", name: "Perú" },
-  { code: "+595", name: "Paraguay" },
-  { code: "+598", name: "Uruguay" },
-  { code: "+52", name: "México" },
-  { code: "+34", name: "España" },
-  { code: "+1", name: "EE. UU." },
-];
 
 export default function SignupPage() {
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [email, setEmail] = useState("");
-  const [countryCode, setCountryCode] = useState("+591");
+  const [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,8 +29,20 @@ export default function SignupPage() {
     if (!businessName.trim()) return setError("Ingresa el nombre de tu negocio.");
     if (!phone.trim()) return setError("Ingresa tu número de celular.");
     setLoading(true);
+    if (!accountCreated) {
+      try {
+        await createUserWithEmailAndPassword(getClientAuth(), email.trim(), password);
+        setAccountCreated(true);
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code;
+        setError(code ? authErrorMessage(code) : "Ocurrió un error. Inténtalo de nuevo.");
+        setLoading(false);
+        return;
+      }
+    }
+    // From here on the account exists: a retry must only save the business, or it
+    // would fail with "ya existe una cuenta".
     try {
-      await createUserWithEmailAndPassword(getClientAuth(), email.trim(), password);
       const res = await authedFetch("/api/business/setup", {
         method: "POST",
         body: JSON.stringify({
@@ -50,12 +51,10 @@ export default function SignupPage() {
           ownerPhone: `${countryCode} ${phone.trim()}`,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "No se pudo crear el negocio.");
+      if (!res.ok) throw new Error(`setup ${res.status}`);
       router.push("/dashboard");
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code;
-      setError(code ? authErrorMessage(code) : err instanceof Error ? err.message : "Error");
+    } catch {
+      setError("Tu cuenta ya está creada, pero no pudimos guardar tu negocio. Revisa tu conexión y toca «Guardar mi negocio».");
       setLoading(false);
     }
   }
@@ -86,41 +85,23 @@ export default function SignupPage() {
         </div>
         <div className="field">
           <label>Correo electrónico</label>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" required />
+          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" required disabled={accountCreated} />
         </div>
-        <div className="field">
-          <label>Celular</label>
-          <div className="row" style={{ gap: 8 }}>
-            <select className="input" style={{ width: "auto", flex: "0 0 auto" }} value={countryCode} onChange={(e) => setCountryCode(e.target.value)}>
-              {COUNTRY_CODES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name} {c.code}
-                </option>
-              ))}
-            </select>
-            <input
-              className="input"
-              type="tel"
-              inputMode="numeric"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-              placeholder="70123456"
-              maxLength={15}
-            />
-          </div>
-        </div>
+        <PhoneField countryCode={countryCode} onCountryCode={setCountryCode} phone={phone} onPhone={setPhone} />
         <div className="field">
           <label>Contraseña</label>
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" required />
+          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" required disabled={accountCreated} />
         </div>
         <button className="btn btn-primary mt" type="submit" disabled={loading}>
-          {loading ? "Creando…" : "Crear mi cuenta"}
+          {accountCreated ? (loading ? "Guardando…" : "Guardar mi negocio") : loading ? "Creando…" : "Crear mi cuenta"}
         </button>
       </form>
 
       <p className="muted center mt">
         ¿Ya tienes cuenta? <Link href="/login">Inicia sesión</Link>
       </p>
+
+      <SetupHelp />
 
       <SiteFooter />
     </div>
