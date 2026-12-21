@@ -138,333 +138,337 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
 
       {err && <div className="error-box">{err}</div>}
 
-      <div style={{ marginBottom: 18 }}>
-        <CardPreview
-          businessName={existing?.businessName || businessName || "Tu negocio"}
-          totalSlots={totalSlots}
-          currentStamps={Math.min(2, totalSlots)}
-          rewardDescription={rewardDescription || "Tu recompensa"}
-          cardColor={cardColor}
-          textColor={textColor}
-          stampShape={stampShape}
-          logoUrl={logo || undefined}
-          showBarcode
-          barcodeType={barcodeType}
-        />
-      </div>
+      <div className="card-editor">
+        <div className="card-editor-preview">
+          <CardPreview
+            businessName={existing?.businessName || businessName || "Tu negocio"}
+            totalSlots={totalSlots}
+            currentStamps={Math.min(2, totalSlots)}
+            rewardDescription={rewardDescription || "Tu recompensa"}
+            cardColor={cardColor}
+            textColor={textColor}
+            stampShape={stampShape}
+            logoUrl={logo || undefined}
+            showBarcode
+            barcodeType={barcodeType}
+          />
+        </div>
 
-      <div className="tabs mt">
-        <button className={`tab${formTab === "tarjeta" ? " active" : ""}`} onClick={() => setFormTab("tarjeta")}>
-          Tarjeta
-        </button>
-        <button className={`tab${formTab === "notificaciones" ? " active" : ""}`} onClick={() => setFormTab("notificaciones")}>
-          Notificaciones
-        </button>
-      </div>
+        <div>
+          <div className="tabs">
+            <button className={`tab${formTab === "tarjeta" ? " active" : ""}`} onClick={() => setFormTab("tarjeta")}>
+              Tarjeta
+            </button>
+            <button className={`tab${formTab === "notificaciones" ? " active" : ""}`} onClick={() => setFormTab("notificaciones")}>
+              Notificaciones
+            </button>
+          </div>
 
-      <div className="card">
-        {formTab === "tarjeta" ? (
-          <>
-            <div className="field">
-              <label>Forma del sello</label>
-              {planInfo.paid ? (
-                <select className="input" value={stampShape} onChange={(e) => setStampShape(e.target.value as StampShape)}>
-                  <optgroup label="Formas">
-                    {STAMP_SHAPES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Íconos">
-                    {STAMP_ICONS.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              ) : (
-                <>
-                  <select className="input" value="circle" disabled style={{ opacity: 0.6, cursor: "not-allowed" }}>
-                    <option value="circle">Círculo</option>
-                  </select>
-                  <p className="muted" style={{ fontSize: 12, marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <Lock size={13} aria-hidden /> Mejora al plan Café o Negocio para elegir estrella, diamante y más.
-                  </p>
-                </>
-              )}
-            </div>
-
-            <div className="field">
-              <label>Espera entre sellos</label>
-              <select className="input" value={stampCooldownHours} onChange={(e) => setStampCooldownHours(Number(e.target.value))}>
-                {COOLDOWN_CHOICES.map((h) => (
-                  <option key={h} value={h}>
-                    {h === 0 ? "Sin espera" : h === 24 ? "1 día" : `${h} hora${h > 1 ? "s" : ""}`}
-                  </option>
-                ))}
-              </select>
-              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                Evita sellos repetidos: la misma tarjeta no puede recibir otro sello hasta que pase este tiempo. Si una compra
-                vale varios sellos, súmalos en un solo escaneo.
-              </p>
-            </div>
-
-            <div className="field">
-              <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  checked={referralsEnabled}
-                  onChange={(e) => setReferralsEnabled(e.target.checked)}
-                  style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
-                />
-                <span>Invita y gana un sello</span>
-              </label>
-              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                Muestra en la tarjeta un link para que tus caseros inviten a sus amigos: cuando un amigo se une y recibe su
-                primer sello, quien lo invitó gana un sello. Desactívalo si no quieres regalar sellos por invitaciones; el link
-                desaparece de las tarjetas que ya están en los celulares.
-              </p>
-            </div>
-
-            <div className="field">
-              <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  checked={birthdayGift}
-                  onChange={(e) => setBirthdayGift(e.target.checked)}
-                  style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
-                />
-                <span>Regalo de cumpleaños 🎂</span>
-              </label>
-              {birthdayGift && (
-                <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
-                  <span style={{ fontSize: 14 }}>Regalar</span>
-                  <select className="input" style={{ width: "auto" }} value={birthdayStamps} onChange={(e) => setBirthdayStamps(Number(e.target.value))}>
-                    {BIRTHDAY_STAMP_CHOICES.map((n) => (
-                      <option key={n} value={n}>
-                        {n} sello{n > 1 ? "s" : ""}
-                      </option>
-                    ))}
-                  </select>
-                  <span style={{ fontSize: 14 }}>en su cumpleaños</span>
+          <div className="card">
+            {formTab === "tarjeta" ? (
+              <>
+                <div className="field">
+                  <label>Forma del sello</label>
+                  {planInfo.paid ? (
+                    <select className="input" value={stampShape} onChange={(e) => setStampShape(e.target.value as StampShape)}>
+                      <optgroup label="Formas">
+                        {STAMP_SHAPES.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Íconos">
+                        {STAMP_ICONS.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  ) : (
+                    <>
+                      <select className="input" value="circle" disabled style={{ opacity: 0.6, cursor: "not-allowed" }}>
+                        <option value="circle">Círculo</option>
+                      </select>
+                      <p className="muted" style={{ fontSize: 12, marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Lock size={13} aria-hidden /> Mejora al plan Café o Negocio para elegir estrella, diamante y más.
+                      </p>
+                    </>
+                  )}
                 </div>
-              )}
-              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                Al unirse a tu tarjeta, el casero puede anotar su cumpleaños (opcional). Ese día le sumamos los sellos y le llega un
-                «¡Feliz cumpleaños!» a su celular, sin que hagas nada. Una vez al año. Disponible en todos los planes.
-              </p>
-            </div>
 
-            <div className="field">
-              <label>Código en la tarjeta</label>
-              <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                <div className="field">
+                  <label>Espera entre sellos</label>
+                  <select className="input" value={stampCooldownHours} onChange={(e) => setStampCooldownHours(Number(e.target.value))}>
+                    {COOLDOWN_CHOICES.map((h) => (
+                      <option key={h} value={h}>
+                        {h === 0 ? "Sin espera" : h === 24 ? "1 día" : `${h} hora${h > 1 ? "s" : ""}`}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                    Evita sellos repetidos: la misma tarjeta no puede recibir otro sello hasta que pase este tiempo. Si una compra
+                    vale varios sellos, súmalos en un solo escaneo.
+                  </p>
+                </div>
+
+                <div className="field">
+                  <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={referralsEnabled}
+                      onChange={(e) => setReferralsEnabled(e.target.checked)}
+                      style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+                    />
+                    <span>Invita y gana un sello</span>
+                  </label>
+                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                    Muestra en la tarjeta un link para que tus caseros inviten a sus amigos: cuando un amigo se une y recibe su
+                    primer sello, quien lo invitó gana un sello. Desactívalo si no quieres regalar sellos por invitaciones; el link
+                    desaparece de las tarjetas que ya están en los celulares.
+                  </p>
+                </div>
+
+                <div className="field">
+                  <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={birthdayGift}
+                      onChange={(e) => setBirthdayGift(e.target.checked)}
+                      style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+                    />
+                    <span>Regalo de cumpleaños 🎂</span>
+                  </label>
+                  {birthdayGift && (
+                    <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
+                      <span style={{ fontSize: 14 }}>Regalar</span>
+                      <select className="input" style={{ width: "auto" }} value={birthdayStamps} onChange={(e) => setBirthdayStamps(Number(e.target.value))}>
+                        {BIRTHDAY_STAMP_CHOICES.map((n) => (
+                          <option key={n} value={n}>
+                            {n} sello{n > 1 ? "s" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <span style={{ fontSize: 14 }}>en su cumpleaños</span>
+                    </div>
+                  )}
+                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                    Al unirse a tu tarjeta, el casero puede anotar su cumpleaños (opcional). Ese día le sumamos los sellos y le llega un
+                    «¡Feliz cumpleaños!» a su celular, sin que hagas nada. Una vez al año. Disponible en todos los planes.
+                  </p>
+                </div>
+
+                <div className="field">
+                  <label>Código en la tarjeta</label>
+                  <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                    {(
+                      [
+                        { id: "pdf417", label: "Código de barras" },
+                        { id: "qr", label: "Código QR" },
+                      ] as const
+                    ).map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => setBarcodeType(o.id)}
+                        className="btn"
+                        style={{
+                          width: "auto",
+                          flex: "1 1 140px",
+                          background: barcodeType === o.id ? "var(--primary)" : "#fff",
+                          color: barcodeType === o.id ? "#fff" : "var(--text)",
+                          border: barcodeType === o.id ? "2px solid var(--primary)" : "1px solid var(--border)",
+                        }}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                    Es el código que tu equipo escanea para sumar sellos. Ambos funcionan con el escáner de la app; elige el que prefieras visualmente.
+                  </p>
+                </div>
+
+                <div className="field">
+                  <label>¿Cuántos sellos para ganar la recompensa?</label>
+                  <select className="input" value={totalSlots} onChange={(e) => setTotalSlots(Number(e.target.value))}>
+                    {Array.from({ length: CARD_DEFAULTS.MAX_SLOTS - CARD_DEFAULTS.MIN_SLOTS + 1 }).map((_, i) => {
+                      const v = CARD_DEFAULTS.MIN_SLOTS + i;
+                      return (
+                        <option key={v} value={v}>
+                          {v} sellos
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div className="field">
+                  <label>Recompensa</label>
+                  <input className="input" value={rewardDescription} onChange={(e) => setRewardDescription(e.target.value)} placeholder="Ej: Un café gratis" />
+                </div>
+
+                <div className="field">
+                  <label>Color de la tarjeta</label>
+                  <div className="row" style={{ flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                    {CARD_COLOR_CHOICES.map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setCardColor(c)}
+                        aria-label={c}
+                        style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: "50%",
+                          background: c,
+                          border: cardColor.toLowerCase() === c.toLowerCase() ? "3px solid #2c3e50" : "3px solid transparent",
+                          cursor: "pointer",
+                        }}
+                      />
+                    ))}
+                    <input
+                      type="color"
+                      value={normalizeHex(cardColor, "#E53935")}
+                      onChange={(e) => setCardColor(e.target.value)}
+                      aria-label="Selector de color de la tarjeta"
+                      style={{ width: 42, height: 36, padding: 0, border: "none", background: "none", cursor: "pointer" }}
+                    />
+                    <input className="input" style={{ maxWidth: 110 }} value={cardColor} onChange={(e) => setCardColor(e.target.value)} placeholder="#E53935" />
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label>Color del texto</label>
+                  <div className="row" style={{ flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                    {["#FFFFFF", "#000000"].map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        onClick={() => setTextColor(c)}
+                        aria-label={c}
+                        style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: "50%",
+                          background: c,
+                          border: textColor.toLowerCase() === c.toLowerCase() ? "3px solid #2c3e50" : "1px solid #ccc",
+                          cursor: "pointer",
+                        }}
+                      />
+                    ))}
+                    <input
+                      type="color"
+                      value={normalizeHex(textColor, "#FFFFFF")}
+                      onChange={(e) => setTextColor(e.target.value)}
+                      aria-label="Selector de color del texto"
+                      style={{ width: 42, height: 36, padding: 0, border: "none", background: "none", cursor: "pointer" }}
+                    />
+                    <input className="input" style={{ maxWidth: 110 }} value={textColor} onChange={(e) => setTextColor(e.target.value)} placeholder="#FFFFFF" />
+                  </div>
+                </div>
+
+                <div className="field">
+                  <label>Logo (opcional)</label>
+                  {logo && (
+                    <div className="row" style={{ alignItems: "center", gap: 10, marginBottom: 8 }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={logo} alt="logo" style={{ maxHeight: 44, maxWidth: 160, objectFit: "contain", background: "#f0f0f0", borderRadius: 8, padding: 4 }} />
+                      <button type="button" className="btn btn-sm btn-ghost" style={{ width: "auto" }} onClick={() => setLogo(null)}>
+                        Quitar
+                      </button>
+                    </div>
+                  )}
+                  <input type="file" accept="image/*" onChange={onPickLogo} />
+                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                    Se mostrará en lugar del nombre del negocio. Para que se vea bien, usa un logo <strong>horizontal</strong> (apaisado), PNG con fondo transparente, ~480 × 150 px (proporción ~3:1). En
+                    Apple Wallet el logo va en una franja pequeña arriba (máx. 160 × 50 pt), así que las imágenes cuadradas se verán chicas.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="field">
+                  <label>Mensaje de bienvenida</label>
+                  <textarea className="input" rows={2} value={welcomeMessage} onChange={(e) => setWelcomeMessage(e.target.value)} placeholder="¡Bienvenido! 🎉" maxLength={240} />
+                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                    Se le envía al casero como notificación cuando guarda tu tarjeta (Android y iPhone). Disponible en todos los planes.
+                  </p>
+                </div>
+
+                <div className="field">
+                  <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={autoReminders}
+                      onChange={(e) => setAutoReminders(e.target.checked)}
+                      style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+                    />
+                    <span>Recordatorios automáticos</span>
+                  </label>
+                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                    Le recordamos al casero que vuelva, sin que hagas nada: {COME_BACK_AFTER_DAYS} días después de su sello de bienvenida si
+                    no volvió, cuando le falta 1 sello y lleva {ALMOST_AFTER_DAYS} días sin venir, y cuando lleva un tiempo sin visitarte. Máximo 2 recordatorios entre visitas. Disponible en todos los planes.
+                  </p>
+                  {autoReminders && (
+                    <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
+                      <span style={{ fontSize: 14 }}>«Te extrañamos» después de</span>
+                      <select className="input" style={{ width: "auto" }} value={missYouDays} onChange={(e) => setMissYouDays(Number(e.target.value))}>
+                        {MISS_YOU_CHOICES.map((d) => (
+                          <option key={d} value={d}>
+                            {d} días
+                          </option>
+                        ))}
+                      </select>
+                      <span style={{ fontSize: 14 }}>sin venir</span>
+                    </div>
+                  )}
+                </div>
+
+                {!planInfo.paid && (
+                  <p className="muted" style={{ fontSize: 12, margin: "0 0 14px", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <Lock size={13} aria-hidden /> Personaliza los mensajes de sellos y recompensa con el plan Café o Negocio.
+                  </p>
+                )}
+
                 {(
                   [
-                    { id: "pdf417", label: "Código de barras" },
-                    { id: "qr", label: "Código QR" },
-                  ] as const
-                ).map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    onClick={() => setBarcodeType(o.id)}
-                    className="btn"
-                    style={{
-                      width: "auto",
-                      flex: "1 1 140px",
-                      background: barcodeType === o.id ? "var(--primary)" : "#fff",
-                      color: barcodeType === o.id ? "#fff" : "var(--text)",
-                      border: barcodeType === o.id ? "2px solid var(--primary)" : "1px solid var(--border)",
-                    }}
-                  >
-                    {o.label}
-                  </button>
+                    { label: "Notificación de nuevo sello", val: stampMessage, set: setStampMessage },
+                    { label: "Notificación de tarjeta completa", val: completeMessage, set: setCompleteMessage },
+                    { label: "Notificación de recompensa canjeada", val: redeemMessage, set: setRedeemMessage },
+                    ...(autoReminders
+                      ? [
+                          { label: "Recordatorio: le falta 1 sello", val: almostMessage, set: setAlmostMessage },
+                          { label: "Recordatorio: te extrañamos", val: missYouMessage, set: setMissYouMessage },
+                        ]
+                      : []),
+                  ]
+                ).map((f) => (
+                  <div className="field" key={f.label}>
+                    <label>{f.label}</label>
+                    <textarea
+                      className="input"
+                      rows={2}
+                      value={f.val}
+                      onChange={(e) => f.set(e.target.value)}
+                      disabled={!planInfo.paid}
+                      maxLength={180}
+                      style={planInfo.paid ? undefined : { opacity: 0.6, cursor: "not-allowed" }}
+                    />
+                  </div>
                 ))}
-              </div>
-              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                Es el código que tu equipo escanea para sumar sellos. Ambos funcionan con el escáner de la app; elige el que prefieras visualmente.
-              </p>
-            </div>
-
-            <div className="field">
-              <label>¿Cuántos sellos para ganar la recompensa?</label>
-              <select className="input" value={totalSlots} onChange={(e) => setTotalSlots(Number(e.target.value))}>
-                {Array.from({ length: CARD_DEFAULTS.MAX_SLOTS - CARD_DEFAULTS.MIN_SLOTS + 1 }).map((_, i) => {
-                  const v = CARD_DEFAULTS.MIN_SLOTS + i;
-                  return (
-                    <option key={v} value={v}>
-                      {v} sellos
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-
-            <div className="field">
-              <label>Recompensa</label>
-              <input className="input" value={rewardDescription} onChange={(e) => setRewardDescription(e.target.value)} placeholder="Ej: Un café gratis" />
-            </div>
-
-            <div className="field">
-              <label>Color de la tarjeta</label>
-              <div className="row" style={{ flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                {CARD_COLOR_CHOICES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCardColor(c)}
-                    aria-label={c}
-                    style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: "50%",
-                      background: c,
-                      border: cardColor.toLowerCase() === c.toLowerCase() ? "3px solid #2c3e50" : "3px solid transparent",
-                      cursor: "pointer",
-                    }}
-                  />
-                ))}
-                <input
-                  type="color"
-                  value={normalizeHex(cardColor, "#E53935")}
-                  onChange={(e) => setCardColor(e.target.value)}
-                  aria-label="Selector de color de la tarjeta"
-                  style={{ width: 42, height: 36, padding: 0, border: "none", background: "none", cursor: "pointer" }}
-                />
-                <input className="input" style={{ maxWidth: 110 }} value={cardColor} onChange={(e) => setCardColor(e.target.value)} placeholder="#E53935" />
-              </div>
-            </div>
-
-            <div className="field">
-              <label>Color del texto</label>
-              <div className="row" style={{ flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                {["#FFFFFF", "#000000"].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setTextColor(c)}
-                    aria-label={c}
-                    style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: "50%",
-                      background: c,
-                      border: textColor.toLowerCase() === c.toLowerCase() ? "3px solid #2c3e50" : "1px solid #ccc",
-                      cursor: "pointer",
-                    }}
-                  />
-                ))}
-                <input
-                  type="color"
-                  value={normalizeHex(textColor, "#FFFFFF")}
-                  onChange={(e) => setTextColor(e.target.value)}
-                  aria-label="Selector de color del texto"
-                  style={{ width: 42, height: 36, padding: 0, border: "none", background: "none", cursor: "pointer" }}
-                />
-                <input className="input" style={{ maxWidth: 110 }} value={textColor} onChange={(e) => setTextColor(e.target.value)} placeholder="#FFFFFF" />
-              </div>
-            </div>
-
-            <div className="field">
-              <label>Logo (opcional)</label>
-              {logo && (
-                <div className="row" style={{ alignItems: "center", gap: 10, marginBottom: 8 }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={logo} alt="logo" style={{ maxHeight: 44, maxWidth: 160, objectFit: "contain", background: "#f0f0f0", borderRadius: 8, padding: 4 }} />
-                  <button type="button" className="btn btn-sm btn-ghost" style={{ width: "auto" }} onClick={() => setLogo(null)}>
-                    Quitar
-                  </button>
-                </div>
-              )}
-              <input type="file" accept="image/*" onChange={onPickLogo} />
-              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                Se mostrará en lugar del nombre del negocio. Para que se vea bien, usa un logo <strong>horizontal</strong> (apaisado), PNG con fondo transparente, ~480 × 150 px (proporción ~3:1). En
-                Apple Wallet el logo va en una franja pequeña arriba (máx. 160 × 50 pt), así que las imágenes cuadradas se verán chicas.
-              </p>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="field">
-              <label>Mensaje de bienvenida</label>
-              <textarea className="input" rows={2} value={welcomeMessage} onChange={(e) => setWelcomeMessage(e.target.value)} placeholder="¡Bienvenido! 🎉" maxLength={240} />
-              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                Se le envía al casero como notificación cuando guarda tu tarjeta (Android y iPhone). Disponible en todos los planes.
-              </p>
-            </div>
-
-            <div className="field">
-              <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  checked={autoReminders}
-                  onChange={(e) => setAutoReminders(e.target.checked)}
-                  style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
-                />
-                <span>Recordatorios automáticos</span>
-              </label>
-              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                Le recordamos al casero que vuelva, sin que hagas nada: {COME_BACK_AFTER_DAYS} días después de su sello de bienvenida si
-                no volvió, cuando le falta 1 sello y lleva {ALMOST_AFTER_DAYS} días sin venir, y cuando lleva un tiempo sin visitarte. Máximo 2 recordatorios entre visitas. Disponible en todos los planes.
-              </p>
-              {autoReminders && (
-                <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
-                  <span style={{ fontSize: 14 }}>«Te extrañamos» después de</span>
-                  <select className="input" style={{ width: "auto" }} value={missYouDays} onChange={(e) => setMissYouDays(Number(e.target.value))}>
-                    {MISS_YOU_CHOICES.map((d) => (
-                      <option key={d} value={d}>
-                        {d} días
-                      </option>
-                    ))}
-                  </select>
-                  <span style={{ fontSize: 14 }}>sin venir</span>
-                </div>
-              )}
-            </div>
-
-            {!planInfo.paid && (
-              <p className="muted" style={{ fontSize: 12, margin: "0 0 14px", display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <Lock size={13} aria-hidden /> Personaliza los mensajes de sellos y recompensa con el plan Café o Negocio.
-              </p>
+                <p className="muted" style={{ fontSize: 12, marginTop: 2, lineHeight: 1.45 }}>
+                  Escribe <strong>{"{sellos}"}</strong> y <strong>{"{total}"}</strong> donde quieras mostrar el progreso (ej: 5/9).
+                </p>
+              </>
             )}
 
-            {(
-              [
-                { label: "Notificación de nuevo sello", val: stampMessage, set: setStampMessage },
-                { label: "Notificación de tarjeta completa", val: completeMessage, set: setCompleteMessage },
-                { label: "Notificación de recompensa canjeada", val: redeemMessage, set: setRedeemMessage },
-                ...(autoReminders
-                  ? [
-                      { label: "Recordatorio: le falta 1 sello", val: almostMessage, set: setAlmostMessage },
-                      { label: "Recordatorio: te extrañamos", val: missYouMessage, set: setMissYouMessage },
-                    ]
-                  : []),
-              ]
-            ).map((f) => (
-              <div className="field" key={f.label}>
-                <label>{f.label}</label>
-                <textarea
-                  className="input"
-                  rows={2}
-                  value={f.val}
-                  onChange={(e) => f.set(e.target.value)}
-                  disabled={!planInfo.paid}
-                  maxLength={180}
-                  style={planInfo.paid ? undefined : { opacity: 0.6, cursor: "not-allowed" }}
-                />
-              </div>
-            ))}
-            <p className="muted" style={{ fontSize: 12, marginTop: 2, lineHeight: 1.45 }}>
-              Escribe <strong>{"{sellos}"}</strong> y <strong>{"{total}"}</strong> donde quieras mostrar el progreso (ej: 5/9).
-            </p>
-          </>
-        )}
-
-        <button className="btn btn-primary mt" onClick={save} disabled={saving}>
-          {saving ? "Guardando…" : existing ? "Guardar cambios" : "Crear tarjeta"}
-        </button>
+            <button className="btn btn-primary mt" onClick={save} disabled={saving}>
+              {saving ? "Guardando…" : existing ? "Guardar cambios" : "Crear tarjeta"}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

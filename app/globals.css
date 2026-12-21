@@ -82,6 +82,28 @@ h3 {
   max-width: 760px;
 }
 
+/* Card editor: stacked on phones; on desktop the preview stays on the left while
+   the form scrolls on the right (the dashboard widens only while it's open). */
+.card-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+@media (min-width: 980px) {
+  .container-wide:has(.card-editor) {
+    max-width: 1120px;
+  }
+  .card-editor {
+    grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+    gap: 36px;
+    align-items: start;
+  }
+  .card-editor-preview {
+    position: sticky;
+    top: 24px;
+  }
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
