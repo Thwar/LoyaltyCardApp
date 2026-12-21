@@ -1,9 +1,9 @@
 // Birthday gift: date parsing, Bolivia's "today", and who gets the gift.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseBirthday, laPazToday, isBirthdayToday, birthdayGiftDue, birthdayStamps, birthdayMessage } from "../lib/birthdayRules.ts";
+import { parseBirthday, laPazToday, isBirthdayToday, birthdayGiftDue, birthdayStamps, birthdayMessage, birthdayGrant } from "../lib/birthdayRules.ts";
+import { DAY } from "../lib/reminderRules.ts";
 
-const DAY = 24 * 60 * 60 * 1000;
 // 10:00 in La Paz (14:00 UTC), when the daily cron runs.
 const at = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d, 14);
 
@@ -59,4 +59,11 @@ test("birthdayMessage covers gift, completed card and full card", () => {
   assert.equal(birthdayMessage(1, 4, 10), "🎂 ¡Feliz cumpleaños! Te regalamos 1 sello. Llevas 4/10 🎉");
   assert.equal(birthdayMessage(2, 10, 10), "🎂 ¡Feliz cumpleaños! Te regalamos 2 sellos y completaste tu tarjeta: ¡ven por tu premio! 🎁");
   assert.equal(birthdayMessage(0, 10, 10), "🎂 ¡Feliz cumpleaños! Tu premio ya te espera: ven a canjearlo 🎁");
+});
+
+test("birthdayGrant never fills past the last slot", () => {
+  assert.deepEqual(birthdayGrant({ birthdayStamps: 2, totalSlots: 10 }, 4), { added: 2, message: birthdayMessage(2, 6, 10) });
+  assert.equal(birthdayGrant({ birthdayStamps: 3, totalSlots: 10 }, 9).added, 1);
+  assert.equal(birthdayGrant({ birthdayStamps: 3, totalSlots: 10 }, 10).added, 0);
+  assert.equal(birthdayGrant({ totalSlots: 10 }, 0).added, 1);
 });

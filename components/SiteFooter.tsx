@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FACEBOOK_URL, INSTAGRAM_URL } from "@/lib/contact";
 
 // Small shared footer for the owner-facing pages.
 export function SiteFooter() {
@@ -12,9 +13,9 @@ export function SiteFooter() {
         Soporte: <a href="mailto:admin@soycasero.com">admin@soycasero.com</a>
       </div>
       <div style={{ marginTop: 4 }}>
-        <a href="https://www.facebook.com/SoyCasero" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer">Facebook</a>
         {" · "}
-        <a href="https://www.instagram.com/soycasero.bo/" target="_blank" rel="noopener noreferrer">Instagram</a>
+        <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer">Instagram</a>
       </div>
     </footer>
   );

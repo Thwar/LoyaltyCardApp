@@ -1,4 +1,5 @@
 import "server-only";
+import { FACEBOOK_URL, INSTAGRAM_URL } from "./contact";
 
 // Shared email plumbing: sending through Resend
 // (https://resend.com/docs/api-reference/emails/send-email) and the branded layout.
@@ -9,11 +10,9 @@ export const SITE = "https://www.soycasero.com";
 export const SUPPORT = "admin@soycasero.com";
 const FROM = process.env.EMAIL_FROM || `SoyCasero <${SUPPORT}>`;
 export const FONT = `'Baloo Bhaijaan 2','Baloo',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;
-const FACEBOOK = "https://www.facebook.com/SoyCasero";
-const INSTAGRAM = "https://www.instagram.com/soycasero.bo/";
 // "Síguenos" line for the bottom of every email.
-export const SOCIAL_HTML = `Síguenos en <a href="${FACEBOOK}" style="color:#e53935;text-decoration:none;">Facebook</a> · <a href="${INSTAGRAM}" style="color:#e53935;text-decoration:none;">Instagram</a>`;
-export const SOCIAL_TEXT = `Síguenos: Facebook ${FACEBOOK} · Instagram ${INSTAGRAM}`;
+export const SOCIAL_HTML = `Síguenos en <a href="${FACEBOOK_URL}" style="color:#e53935;text-decoration:none;">Facebook</a> · <a href="${INSTAGRAM_URL}" style="color:#e53935;text-decoration:none;">Instagram</a>`;
+export const SOCIAL_TEXT = `Síguenos: Facebook ${FACEBOOK_URL} · Instagram ${INSTAGRAM_URL}`;
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

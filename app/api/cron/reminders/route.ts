@@ -8,7 +8,7 @@ import { appleConfigured } from "@/lib/appleWallet";
 import { sendApplePassPush } from "@/lib/apns";
 import { NOTIF_DEFAULTS, renderNotif } from "@/lib/notifications";
 import { DAY, pickReminder, type ReminderKind } from "@/lib/reminderRules";
-import { birthdayGiftDue, birthdayMessage, birthdayStamps, laPazToday } from "@/lib/birthdayRules";
+import { birthdayGiftDue, birthdayGrant, laPazToday } from "@/lib/birthdayRules";
 
 type Kind = ReminderKind | "birthday";
 
@@ -31,6 +31,7 @@ export async function GET(req: Request) {
   const dryRun = new URL(req.url).searchParams.get("dryRun") === "1";
   const db = adminDb();
   const now = Date.now();
+  const { year } = laPazToday(now);
 
   const recent = await db
     .collection(COLLECTIONS.STAMPS)
@@ -79,14 +80,11 @@ export async function GET(req: Request) {
 
     for (const { c, card, kind } of due) {
       const tokens = tokensBySerial.get(c.id) || [];
-      if (!tokens.length && !c.googleObjectId) continue; // no wallet pass to notify
       const lastVisit = Math.max(c.lastStampDate || 0, c.createdAt || 0);
       const idleDays = Math.floor((now - lastVisit) / DAY);
 
       if (kind === "birthday") {
-        const current = c.currentStamps || 0;
-        const preview = Math.min(birthdayStamps(card!), Math.max(0, card!.totalSlots - current));
-        planned.push({ businessId, business: business.name, cardCode: c.cardCode, kind, idleDays, message: birthdayMessage(preview, current + preview, card!.totalSlots) });
+        planned.push({ businessId, business: business.name, cardCode: c.cardCode, kind, idleDays, message: birthdayGrant(card!, c.currentStamps || 0).message });
         if (dryRun) continue;
         try {
           // In a transaction: a stamp at the counter at the same moment can't overfill
@@ -94,11 +92,9 @@ export async function GET(req: Request) {
           const ref = db.collection(COLLECTIONS.CUSTOMER_CARDS).doc(c.id);
           const update = await db.runTransaction(async (t) => {
             const d = (await t.get(ref)).data() as CustomerCard | undefined;
-            const year = laPazToday(now).year;
             if (!d || d.lastBirthdayGiftYear === year) return null;
             const stamps = Number(d.currentStamps || 0);
-            const added = Math.min(birthdayStamps(card!), Math.max(0, card!.totalSlots - stamps));
-            const message = birthdayMessage(added, stamps + added, card!.totalSlots);
+            const { added, message } = birthdayGrant(card!, stamps);
             // lastStampDate stays put: a gift isn't a visit, so "te extrañamos" still counts from the real one.
             const u = { currentStamps: stamps + added, lastBirthdayGiftYear: year, lastEvent: message, lastEventNotify: true, appleUpdatedTag: now };
             t.update(ref, u);
@@ -117,6 +113,10 @@ export async function GET(req: Request) {
         continue;
       }
 
+      // Reminders are only a notification, so they need a wallet pass to land on. (The
+      // birthday gift above is stamps too: it's given even without a pass, and the pushes
+      // inside it already skip a missing Apple or Google pass.)
+      if (!tokens.length && !c.googleObjectId) continue;
       const template =
         kind === "almost"
           ? (plan.paid && card!.almostMessage) || NOTIF_DEFAULTS.almost

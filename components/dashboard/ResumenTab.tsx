@@ -7,6 +7,7 @@ import { groupClients, type Client } from "@/components/dashboard/ClientModal";
 import { StatCard } from "@/components/dashboard/shared";
 import type { CustomerCard, LoyaltyCard } from "@/lib/types";
 import type { PlanInfo } from "@/lib/plans";
+import { whatsappLink } from "@/lib/contact";
 
 /* Resumen tab: headline stats, the stamping tool, and the client list.
    Split out of app/dashboard/page.tsx. */
@@ -174,7 +175,7 @@ export function ResumenTab({
       : atLimit
         ? "Alcanzaste el límite de tu plan. Los nuevos caseros no pueden inscribirse hasta que mejores tu plan."
         : `Te quedan ${limit - count} caseros en tu plan ${planInfo.label}.`;
-  const upgradeHref = `https://wa.me/59175983004?text=${encodeURIComponent("Hola, quiero mejorar mi plan de SoyCasero para tener más caseros.")}`;
+  const upgradeHref = whatsappLink("Hola, quiero mejorar mi plan de SoyCasero para tener más caseros.");
   const PAGE_SIZE = 10;
   const pageCount = Math.max(1, Math.ceil(clients.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);

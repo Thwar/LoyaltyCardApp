@@ -1,4 +1,4 @@
-import { whatsappLink } from "@/lib/whatsapp";
+import { whatsappLink } from "@/lib/contact";
 
 // Floating WhatsApp contact button for the landing page (SME's expected channel).
 const TEXT = "Hola, quiero más información sobre SoyCasero.";

@@ -58,3 +58,21 @@ export function wantsWeeklySummary(
   if (!b.lastStampAt || now - b.lastStampAt > SUMMARY_ACTIVE_DAYS * DAY) return false;
   return !b.lastWeeklySummaryAt || now - b.lastWeeklySummaryAt >= 6 * DAY;
 }
+
+// Plan expiry warnings: a paid plan with an end date gets an email when PLAN_WARNING_DAYS
+// Bolivian calendar days are left: "vence en 7 días", then "vence mañana". A missed run
+// sends only the closer one. Keys carry the end date, so a renewal starts over.
+export const PLAN_WARNING_DAYS = [7, 1];
+
+export function pickPlanWarning(
+  b: { paid: boolean; planExpiresAt?: number | null; sent?: string[] },
+  now: number
+): { daysLeft: number; key: string } | null {
+  if (!b.paid || !b.planExpiresAt || b.planExpiresAt <= now) return null;
+  const laPazDay = (t: number) => Math.floor((t - 4 * 60 * 60 * 1000) / DAY);
+  const daysLeft = laPazDay(b.planExpiresAt) - laPazDay(now);
+  const stage = [...PLAN_WARNING_DAYS].sort((x, y) => x - y).find((d) => daysLeft <= d);
+  if (stage === undefined) return null;
+  const key = `plan-${stage}d-${b.planExpiresAt}`;
+  return (b.sent || []).includes(key) ? null : { daysLeft, key };
+}

@@ -11,6 +11,7 @@ import { MembersList, MemberModal } from "@/components/dashboard/membership/Memb
 import { MemberVerifyBox, AddMemberForm } from "@/components/dashboard/membership/MemberTools";
 import { MEMBER_STATUS_LABEL, type MemberStatus } from "@/lib/membership";
 import type { Member, MembershipProgram } from "@/lib/types";
+import { whatsappLink } from "@/lib/contact";
 
 /* Membresías tab: the program card, its share QR, the member roster, and the
    create/edit form. Split out of app/dashboard/page.tsx. */
@@ -183,7 +184,7 @@ export function MembershipTab({ businessName }: { businessName: string }) {
 }
 
 function MembershipUpsell() {
-  const href = `https://wa.me/59175983004?text=${encodeURIComponent("Hola, quiero activar las membresías (tarjetas VIP) en mi plan de SoyCasero.")}`;
+  const href = whatsappLink("Hola, quiero activar las membresías (tarjetas VIP) en mi plan de SoyCasero.");
   return (
     <div className="card mt">
       <h3 style={{ marginTop: 0, fontSize: 18 }}>🎫 Tarjetas de membresía (VIP)</h3>

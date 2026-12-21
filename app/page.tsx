@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import { Wallet, QrCode, Bell, Megaphone, Repeat, TrendingUp, Heart, UserPlus, Hand, Eye, Check, X, ArrowRight } from "lucide-react";
 import { CardPreview } from "@/components/CardPreview";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { whatsappLink } from "@/lib/whatsapp";
+import { FACEBOOK_URL, INSTAGRAM_URL, whatsappLink } from "@/lib/contact";
 
 // Why a business needs this (the persuasion: retention → sales).
 const WHY = [
@@ -394,7 +394,15 @@ export default function Home() {
           <p className="section-sub" style={{ color: "rgba(255,255,255,0.72)" }}>
             Empieza gratis y mejora cuando crezcas. Sin contratos, cancela cuando quieras.
           </p>
-          <div className="grid-pricing" style={{ marginTop: 40 }}>
+          <div className="row" style={{ justifyContent: "center", flexWrap: "wrap", gap: "8px 22px", marginTop: 16, color: "#fff", fontWeight: 700 }}>
+            {["Precios en Bs", "Pago local", "Sin tarjeta de crédito"].map((t) => (
+              <span key={t} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Check size={18} />
+                {t}
+              </span>
+            ))}
+          </div>
+          <div className="grid-pricing" style={{ marginTop: 32 }}>
             {PLANS.map((p) => (
               <div key={p.name} className={`card lift pricing-card ${p.acc} ${p.tier}${p.highlight ? " pricing-pop" : ""}`}>
                 {p.badge && <span className="pricing-badge">{p.badge}</span>}
@@ -500,11 +508,11 @@ export default function Home() {
           </a>
         </p>
         <p className="muted" style={{ margin: "8px 0 0" }}>
-          <a href="https://www.facebook.com/SoyCasero" target="_blank" rel="noopener noreferrer" style={{ color: "var(--text-secondary)" }}>
+          <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--text-secondary)" }}>
             Facebook
           </a>
           {" · "}
-          <a href="https://www.instagram.com/soycasero.bo/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--text-secondary)" }}>
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--text-secondary)" }}>
             Instagram
           </a>
         </p>
