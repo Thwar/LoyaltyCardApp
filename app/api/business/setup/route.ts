@@ -1,8 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
 import { authenticate } from "@/lib/serverAuth";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { COLLECTIONS } from "@/lib/types";
 import { getBusinessByOwner } from "@/lib/serverData";
+import { sendEmail } from "@/lib/email";
+import { renderWelcome } from "@/lib/ownerEmails";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +34,19 @@ export async function POST(req: Request) {
     const ownerPhone = String(body.ownerPhone || "").trim();
     const data = { name, ownerId: session.uid, ownerEmail: session.email || "", ownerName, ownerPhone, createdAt: Date.now() };
     const ref = await adminDb().collection(COLLECTIONS.BUSINESSES).add(data);
+
+    // Welcome email, sent after the response so signup never waits on (or fails with) it.
+    // It covers what the day-1 nudge would say, so that nudge is marked as sent.
+    if (data.ownerEmail) {
+      after(async () => {
+        try {
+          await sendEmail({ to: data.ownerEmail, ...renderWelcome({ ownerName, businessName: name }) });
+          await ref.update({ ownerNudgesSent: FieldValue.arrayUnion("noCard-d1") });
+        } catch (e) {
+          console.error("[welcome-email]", ref.id, e);
+        }
+      });
+    }
     return NextResponse.json({ business: { id: ref.id, ...data } });
   } catch (e: unknown) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Error del servidor" }, { status: 500 });
