@@ -50,6 +50,7 @@ export interface Business {
   ownerEmailsOff?: boolean; // owner opted out of nudges + weekly summary (account page)
   ownerNudgesSent?: string[]; // nudge keys already emailed, e.g. "noCard-d1" (see lib/ownerEmailRules.ts)
   lastWeeklySummaryAt?: number; // last weekly summary email sent
+  planWarningsSent?: string[]; // plan expiry warning keys already emailed, e.g. "plan-7d-<end ms>" (see pickPlanWarning)
   createdAt?: number;
 }
 

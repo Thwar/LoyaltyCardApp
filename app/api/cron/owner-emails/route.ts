@@ -5,7 +5,8 @@ import { COLLECTIONS, type Business, type CustomerCard, type LoyaltyCard } from 
 import { effectivePlan } from "@/lib/plans";
 import { sendEmail } from "@/lib/email";
 import { renderNudge, renderWeeklySummary, type WeeklyStats } from "@/lib/ownerEmails";
-import { DAY, SUMMARY_ACTIVE_DAYS, isMondayLaPaz, pickNudge, wantsWeeklySummary } from "@/lib/ownerEmailRules";
+import { renderPlanExpiringEmail } from "@/lib/planEmail";
+import { DAY, SUMMARY_ACTIVE_DAYS, isMondayLaPaz, pickNudge, pickPlanWarning, wantsWeeklySummary } from "@/lib/ownerEmailRules";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ function toMs(v: unknown): number | undefined {
 }
 
 // Daily owner emails (Vercel cron, see vercel.json): nudges for owners stuck at a
-// step, and the weekly summary on Mondays. Same auth as the reminders cron.
+// step, the weekly summary on Mondays, and paid-plan expiry warnings. Same auth as the reminders cron.
 // ?dryRun=1 lists what would be sent without sending; &weekly=1 also computes the
 // weekly summaries on a day that isn't Monday (for checking them).
 export async function GET(req: Request) {
@@ -63,24 +64,36 @@ export async function GET(req: Request) {
 
   for (const doc of bizSnap.docs) {
     const b = { id: doc.id, ...(doc.data() as Omit<Business, "id">) };
-    if (b.ownerEmailsOff) continue;
+    // The plan warning goes out even with owner emails turned off: it's about a plan they paid for.
+    const warning = pickPlanWarning({ paid: effectivePlan(b).paid, planExpiresAt: b.planExpiresAt, sent: b.planWarningsSent }, now);
     const bizCards = cardsByBiz.get(b.id) || [];
     const custs = custsByBiz.get(b.id) || [];
     const stamps = stampsByBiz.get(b.id) || [];
     const clientCount = new Set(custs.map((c) => c.customerId)).size;
     const firstCardAt = bizCards.length ? Math.min(...bizCards.map((c) => c.createdAt || now)) : null;
 
-    const nudge = pickNudge({ createdAt: toMs(b.createdAt), firstCardAt, hasCard: bizCards.length > 0, clientCount, sent: b.ownerNudgesSent }, now);
+    const nudge = b.ownerEmailsOff ? null : pickNudge({ createdAt: toMs(b.createdAt), firstCardAt, hasCard: bizCards.length > 0, clientCount, sent: b.ownerNudgesSent }, now);
     const weekly =
+      !b.ownerEmailsOff &&
       weeklyDay &&
       wantsWeeklySummary({ clientCount, lastStampAt: stamps.length ? Math.max(...stamps.map((s) => s.timestamp)) : null, lastWeeklySummaryAt: b.lastWeeklySummaryAt }, now);
-    if (!nudge && !weekly) continue;
+    if (!nudge && !weekly && !warning) continue;
+
+    // Up to two emails for one business: the plan warning, and a nudge or the weekly summary.
+    const outgoing: { kind: string; email: { subject: string; html: string; text: string }; update: Record<string, unknown> }[] = [];
+    if (warning) {
+      outgoing.push({
+        kind: `plan-${warning.daysLeft}d`,
+        email: renderPlanExpiringEmail({ businessName: b.name, plan: b.plan!, planExpiresAt: b.planExpiresAt!, daysLeft: warning.daysLeft }),
+        update: { planWarningsSent: FieldValue.arrayUnion(warning.key) },
+      });
+    }
 
     let stats: WeeklyStats | undefined;
-    let email: { subject: string; html: string; text: string } | null;
+    let email: { subject: string; html: string; text: string } | null = null;
     if (nudge) {
       email = renderNudge(nudge.key, { ownerName: b.ownerName, businessName: b.name });
-    } else {
+    } else if (weekly) {
       const live = custs.filter((c) => slotsByCard.has(c.loyaltyCardId));
       stats = {
         businessName: b.name,
@@ -98,7 +111,8 @@ export async function GET(req: Request) {
       };
       email = renderWeeklySummary(stats);
     }
-    if (!email) continue;
+    if (email) outgoing.push({ kind: nudge ? nudge.key : "weekly", email, update: nudge ? { ownerNudgesSent: FieldValue.arrayUnion(nudge.key) } : { lastWeeklySummaryAt: now } });
+    if (!outgoing.length) continue;
 
     let to = b.ownerEmail || null;
     if (!to && b.ownerId) {
@@ -113,15 +127,17 @@ export async function GET(req: Request) {
       continue;
     }
 
-    planned.push({ businessId: b.id, business: b.name, kind: nudge ? nudge.key : "weekly", subject: email.subject, ...(stats ? { stats } : {}) });
-    if (dryRun) continue;
-    try {
-      await sendEmail({ to, ...email });
-      await doc.ref.update(nudge ? { ownerNudgesSent: FieldValue.arrayUnion(nudge.key) } : { lastWeeklySummaryAt: now });
-      sent++;
-    } catch (e) {
-      failed++;
-      console.error("[owner-emails]", b.id, e);
+    for (const o of outgoing) {
+      planned.push({ businessId: b.id, business: b.name, kind: o.kind, subject: o.email.subject, ...(stats && o.kind === "weekly" ? { stats } : {}) });
+      if (dryRun) continue;
+      try {
+        await sendEmail({ to, ...o.email });
+        await doc.ref.update(o.update);
+        sent++;
+      } catch (e) {
+        failed++;
+        console.error("[owner-emails]", b.id, o.kind, e);
+      }
     }
   }
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { SITE, SOCIAL_TEXT, esc, emailLayout } from "./email";
-import { WHATSAPP_DISPLAY, whatsappLink } from "./whatsapp";
+import { WHATSAPP_DISPLAY, whatsappLink } from "./contact";
 import type { NudgeStage } from "./ownerEmailRules";
 
 // Owner emails: nudges for owners stuck at a step, and the weekly summary.

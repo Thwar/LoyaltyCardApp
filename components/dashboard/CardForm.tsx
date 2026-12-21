@@ -6,7 +6,7 @@ import { CardPreview } from "@/components/CardPreview";
 import { normalizeHex, fileToResizedPng } from "@/components/dashboard/shared";
 import { CARD_COLOR_CHOICES, CARD_DEFAULTS, COOLDOWN_CHOICES } from "@/lib/theme";
 import { ALMOST_AFTER_DAYS, COME_BACK_AFTER_DAYS, DEFAULT_MISS_YOU_DAYS, MISS_YOU_CHOICES } from "@/lib/reminderRules";
-import { BIRTHDAY_STAMP_CHOICES, birthdayStamps as savedBirthdayStamps } from "@/lib/birthdayRules";
+import { BIRTHDAY_STAMP_CHOICES, birthdayStamps } from "@/lib/birthdayRules";
 import { STAMP_SHAPES, STAMP_ICONS } from "@/lib/stampShapes";
 import { NOTIF_DEFAULTS } from "@/lib/notifications";
 import type { BarcodeType, LoyaltyCard, StampShape } from "@/lib/types";
@@ -80,7 +80,7 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
   );
   const [referralsEnabled, setReferralsEnabled] = useState(existing?.referralsEnabled !== false);
   const [birthdayGift, setBirthdayGift] = useState(existing?.birthdayGift !== false);
-  const [birthdayStamps, setBirthdayStamps] = useState(savedBirthdayStamps(existing || {}));
+  const [giftStamps, setGiftStamps] = useState(birthdayStamps(existing || {}));
   const [formTab, setFormTab] = useState<"tarjeta" | "notificaciones">("tarjeta");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -105,7 +105,7 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
         stampCooldownHours,
         referralsEnabled,
         birthdayGift,
-        birthdayStamps,
+        birthdayStamps: giftStamps,
         cardColor,
         textColor,
         stampShape,
@@ -243,7 +243,7 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
                   {birthdayGift && (
                     <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
                       <span style={{ fontSize: 14 }}>Regalar</span>
-                      <select className="input" style={{ width: "auto" }} value={birthdayStamps} onChange={(e) => setBirthdayStamps(Number(e.target.value))}>
+                      <select className="input" style={{ width: "auto" }} value={giftStamps} onChange={(e) => setGiftStamps(Number(e.target.value))}>
                         {BIRTHDAY_STAMP_CHOICES.map((n) => (
                           <option key={n} value={n}>
                             {n} sello{n > 1 ? "s" : ""}

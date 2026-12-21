@@ -1,6 +1,7 @@
 import "server-only";
 import { PLANS, getPlan, type PlanId } from "./plans";
-import { SITE, SUPPORT, SOCIAL_HTML, SOCIAL_TEXT, esc, sendEmail } from "./email";
+import { SITE, SUPPORT, SOCIAL_HTML, SOCIAL_TEXT, esc, sendEmail, emailLayout } from "./email";
+import { whatsappLink } from "./contact";
 
 // "Your paid plan is active" email to a business owner (sent via lib/email.ts).
 
@@ -107,4 +108,47 @@ ${upsell}
 // Sends the email. Returns the Resend message id; throws with Resend's message on failure.
 export async function sendPlanActivatedEmail(opts: { to: string; businessName: string; plan: PlanId; planExpiresAt: number | null }): Promise<string> {
   return sendEmail({ to: opts.to, ...renderPlanActivatedEmail(opts) });
+}
+
+// "Your plan ends in N days" warning (owner-emails cron, see pickPlanWarning). Sent even to
+// owners who turned the other owner emails off: it's about a plan they paid for.
+export function renderPlanExpiringEmail(opts: { businessName: string; plan: PlanId; planExpiresAt: number; daysLeft: number }) {
+  const p = getPlan(opts.plan);
+  const name = opts.businessName || "tu negocio";
+  const when = opts.daysLeft <= 0 ? "hoy" : opts.daysLeft === 1 ? "mañana" : `en ${opts.daysLeft} días`;
+  const date = fmtDate(opts.planExpiresAt);
+  // Only what the free plan lacks (Gratis has 1 card too).
+  const free = new Set(features("gratis").map((f) => f.strong));
+  const lose = features(p.id).map((f) => f.strong).filter((f) => !free.has(f));
+  const renew = whatsappLink(`Hola, quiero renovar el plan ${p.label} de SoyCasero para ${name}.`);
+
+  const subject = `Tu plan ${p.label} vence ${when}`;
+  const preheader = `Vence el ${date}. Renuévalo por WhatsApp y sigue con todo igual.`;
+  const bodyHtml = [
+    `<h1 style="margin:0 0 12px;font-size:24px;line-height:1.2;font-weight:800;color:#2c3e50;">⏰ ${esc(subject)}</h1>`,
+    `<p style="margin:0 0 14px;">Hola, <strong>${esc(name)}</strong>. Tu plan <strong>${esc(p.label)}</strong> vence el <strong>${esc(date)}</strong>.</p>`,
+    `<p style="margin:0 0 14px;">Para renovarlo, escríbenos por WhatsApp y lo activamos por ti. Pagas en bolivianos, sin tarjeta de crédito.</p>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f9fa;border:1px solid #e9ecef;border-radius:14px;margin:6px 0 0;"><tr><td style="padding:14px 16px;font-size:15px;">` +
+      `Si no lo renuevas, tu cuenta pasa al plan Gratis. <strong>Tus clientes y sus sellos se quedan</strong>, pero dejas de tener:` +
+      `<ul style="margin:8px 0 0;padding-left:20px;">${lose.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></td></tr></table>`,
+  ].join("\n");
+  const html = emailLayout({ subject, preheader, bodyHtml, cta: { label: "Renovar por WhatsApp", href: renew } });
+  const text = [
+    `${subject}`,
+    "",
+    `Hola, ${name}. Tu plan ${p.label} vence el ${date}.`,
+    "",
+    "Para renovarlo, escríbenos por WhatsApp y lo activamos por ti. Pagas en bolivianos, sin tarjeta de crédito.",
+    "",
+    "Si no lo renuevas, tu cuenta pasa al plan Gratis. Tus clientes y sus sellos se quedan, pero dejas de tener:",
+    ...lose.map((f) => `- ${f}`),
+    "",
+    `Renovar por WhatsApp: ${renew}`,
+    "",
+    `¿Dudas? Responde a este correo o escríbenos a ${SUPPORT}.`,
+    "— El equipo de SoyCasero",
+    "",
+    SOCIAL_TEXT,
+  ].join("\n");
+  return { subject, html, text };
 }

@@ -1,7 +1,7 @@
 // Owner emails: day 1/3/7 nudges, the Monday check, and who gets the weekly summary.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickNudge, isMondayLaPaz, wantsWeeklySummary, DAY } from "../lib/ownerEmailRules.ts";
+import { pickNudge, isMondayLaPaz, wantsWeeklySummary, pickPlanWarning, DAY } from "../lib/ownerEmailRules.ts";
 
 type NudgeInput = Parameters<typeof pickNudge>[0];
 type SummaryInput = Parameters<typeof wantsWeeklySummary>[0];
@@ -42,4 +42,26 @@ const summaries: [string, SummaryInput, boolean][] = [
 ];
 for (const [name, input, want] of summaries) {
   test(`weekly summary: ${name}`, () => assert.equal(wantsWeeklySummary(input, now), want));
+}
+
+// Plan expiry warnings. The cron runs at 09:00 La Paz (13:00 UTC); god mode's date
+// picker sets the end to 23:59:59 La Paz on the chosen day.
+const run = (m: number, d: number) => Date.UTC(2027, m - 1, d, 13);
+const endOf = (m: number, d: number) => Date.UTC(2027, m - 1, d + 1, 3, 59, 59);
+const ENDS = endOf(1, 16);
+const warnCases: [string, Parameters<typeof pickPlanWarning>[0], number, { daysLeft: number; key: string } | null][] = [
+  ["8 days left -> none", { paid: true, planExpiresAt: ENDS }, run(1, 8), null],
+  ["7 days left -> 7d", { paid: true, planExpiresAt: ENDS }, run(1, 9), { daysLeft: 7, key: `plan-7d-${ENDS}` }],
+  ["7d already sent -> none", { paid: true, planExpiresAt: ENDS, sent: [`plan-7d-${ENDS}`] }, run(1, 10), null],
+  ["3 days left, 7d missed -> 7d stage", { paid: true, planExpiresAt: ENDS }, run(1, 13), { daysLeft: 3, key: `plan-7d-${ENDS}` }],
+  ["ends tomorrow -> 1d", { paid: true, planExpiresAt: ENDS, sent: [`plan-7d-${ENDS}`] }, run(1, 15), { daysLeft: 1, key: `plan-1d-${ENDS}` }],
+  ["ends tonight, nothing sent -> 1d", { paid: true, planExpiresAt: ENDS }, run(1, 16), { daysLeft: 0, key: `plan-1d-${ENDS}` }],
+  ["1d already sent -> none", { paid: true, planExpiresAt: ENDS, sent: [`plan-1d-${ENDS}`] }, run(1, 16), null],
+  ["already expired -> none", { paid: true, planExpiresAt: ENDS }, run(1, 17), null],
+  ["renewed (new end date) -> starts over", { paid: true, planExpiresAt: endOf(2, 16), sent: [`plan-7d-${ENDS}`, `plan-1d-${ENDS}`] }, run(2, 9), { daysLeft: 7, key: `plan-7d-${endOf(2, 16)}` }],
+  ["no end date -> none", { paid: true, planExpiresAt: null }, run(1, 15), null],
+  ["free plan -> none", { paid: false, planExpiresAt: ENDS }, run(1, 15), null],
+];
+for (const [name, b, now, want] of warnCases) {
+  test(`pickPlanWarning: ${name}`, () => assert.deepEqual(pickPlanWarning(b, now), want));
 }

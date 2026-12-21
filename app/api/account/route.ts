@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { FieldValue } from "firebase-admin/firestore";
+import { customerPiiScrub } from "@/lib/customerPrivacy";
 import { authenticate } from "@/lib/serverAuth";
 import { adminDb, adminAuth } from "@/lib/firebaseAdmin";
 import { COLLECTIONS, type Member } from "@/lib/types";
@@ -49,7 +49,7 @@ export async function DELETE(req: Request) {
         const batch = adminDb().batch();
         custs.docs
           .slice(i, i + 400)
-          .forEach((d) => batch.update(d.ref, { customerName: "", customerEmail: "", customerPhone: "", birthday: FieldValue.delete() }));
+          .forEach((d) => batch.update(d.ref, customerPiiScrub()));
         await batch.commit();
       }
 

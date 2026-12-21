@@ -63,3 +63,9 @@ export function birthdayMessage(added: number, stamps: number, total: number): s
   if (stamps >= total) return `🎂 ¡Feliz cumpleaños! Te regalamos ${gift} y completaste tu tarjeta: ¡ven por tu premio! 🎁`;
   return `🎂 ¡Feliz cumpleaños! Te regalamos ${gift}. Llevas ${stamps}/${total} 🎉`;
 }
+
+// The gift for a card currently holding `stamps`: never fills past the last slot.
+export function birthdayGrant(card: Pick<LoyaltyCard, "birthdayStamps" | "totalSlots">, stamps: number): { added: number; message: string } {
+  const added = Math.min(birthdayStamps(card), Math.max(0, card.totalSlots - stamps));
+  return { added, message: birthdayMessage(added, stamps + added, card.totalSlots) };
+}
