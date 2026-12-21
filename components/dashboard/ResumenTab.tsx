@@ -12,6 +12,9 @@ import { whatsappLink } from "@/lib/contact";
 /* Resumen tab: headline stats, the stamping tool, and the client list.
    Split out of app/dashboard/page.tsx. */
 
+// Lowercase and without accents, so "maria" finds "María".
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
 /* ---------- Resumen tab: analytics, client limit, stamping, recent clients ---------- */
 export function ResumenTab({
   cards,
@@ -33,6 +36,7 @@ export function ResumenTab({
   cajero?: boolean;
 }) {
   const [sortBy, setSortBy] = useState<"recent" | "stamps" | "rewards" | "closest">("recent");
+  const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
   const [filterCardId, setFilterCardId] = useState<string>("all");
   const [exporting, setExporting] = useState(false);
@@ -177,9 +181,15 @@ export function ResumenTab({
         : `Te quedan ${limit - count} caseros en tu plan ${planInfo.label}.`;
   const upgradeHref = whatsappLink("Hola, quiero mejorar mi plan de SoyCasero para tener más caseros.");
   const PAGE_SIZE = 10;
-  const pageCount = Math.max(1, Math.ceil(clients.length / PAGE_SIZE));
+  // Search narrows the list only; the stats above keep counting everyone. Cashiers
+  // don't see card codes in the list, so they search by name.
+  const term = fold(q.trim());
+  const matches = term
+    ? clients.filter((c) => fold(c.name).includes(term) || (!cajero && c.memberships.some((m) => m.cardCode.includes(term))))
+    : clients;
+  const pageCount = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
-  const shown = clients.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
+  const shown = matches.slice(safePage * PAGE_SIZE, safePage * PAGE_SIZE + PAGE_SIZE);
 
   return (
     <div>
@@ -300,16 +310,16 @@ export function ResumenTab({
                 {gridVals.map((v) => (
                   <g key={v}>
                     <line x1={padL} y1={cy(v)} x2={W - padR} y2={cy(v)} stroke="var(--border)" strokeWidth="1" />
-                    <text x={padL - 8} y={cy(v) + 3} textAnchor="end" fontSize="10" fill="#9ca3af">
+                    <text x={padL - 8} y={cy(v) + 3} textAnchor="end" fontSize="10" fill="var(--text-secondary)">
                       {v}
                     </text>
                   </g>
                 ))}
                 {/* axis titles */}
-                <text transform={`rotate(-90 13 ${padTop + innerH / 2})`} x={13} y={padTop + innerH / 2} textAnchor="middle" fontSize="10" fontWeight="700" fill="#9ca3af">
+                <text transform={`rotate(-90 13 ${padTop + innerH / 2})`} x={13} y={padTop + innerH / 2} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-secondary)">
                   {chartMetric === "nuevos" ? "CLIENTES" : "VISITAS"}
                 </text>
-                <text x={padL + innerW / 2} y={H - 3} textAnchor="middle" fontSize="10" fontWeight="700" fill="#9ca3af">
+                <text x={padL + innerW / 2} y={H - 3} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-secondary)">
                   {range.unit === "day" ? "FECHA" : "MES"}
                 </text>
 
@@ -324,7 +334,7 @@ export function ResumenTab({
                       </text>
                     )}
                     {(i % labelEvery === 0 || i === n - 1) && (
-                      <text x={cx(i)} y={padTop + innerH + 16} textAnchor="middle" fontSize="10" fill="#9ca3af">
+                      <text x={cx(i)} y={padTop + innerH + 16} textAnchor="middle" fontSize="10" fill="var(--text-secondary)">
                         {s.label}
                       </text>
                     )}
@@ -432,6 +442,19 @@ export function ResumenTab({
           </div>
         ) : (
           <div className="mt">
+            <input
+              className="input"
+              type="search"
+              style={{ marginBottom: 8 }}
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(0);
+              }}
+              placeholder={cajero ? "Buscar por nombre" : "Buscar por nombre o código"}
+              aria-label="Buscar casero"
+            />
+            {!shown.length && <p className="muted">Ningún casero coincide con tu búsqueda.</p>}
             {shown.map((cl) => {
               const single = cl.memberships.length === 1 ? cl.memberships[0] : null;
               return (
@@ -457,13 +480,13 @@ export function ResumenTab({
                 </div>
               );
             })}
-            {clients.length > PAGE_SIZE && (
+            {matches.length > PAGE_SIZE && (
               <div className="row spread" style={{ alignItems: "center", marginTop: 12 }}>
                 <button className="btn btn-sm btn-ghost" style={{ width: "auto" }} onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={safePage === 0}>
                   ← Anterior
                 </button>
                 <span className="muted" style={{ fontSize: 13 }}>
-                  {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, clients.length)} de {clients.length}
+                  {safePage * PAGE_SIZE + 1}–{Math.min((safePage + 1) * PAGE_SIZE, matches.length)} de {matches.length}
                 </span>
                 <button className="btn btn-sm btn-ghost" style={{ width: "auto" }} onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))} disabled={safePage >= pageCount - 1}>
                   Siguiente →

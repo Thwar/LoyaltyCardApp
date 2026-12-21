@@ -93,6 +93,7 @@ export default function AdminPage() {
   const [data, setData] = useState<Overview | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("todos");
+  const [sortBy, setSortBy] = useState<"nuevos" | "vence">("nuevos");
 
   const [planFor, setPlanFor] = useState<BizRow | null>(null);
   const [deleteFor, setDeleteFor] = useState<BizRow | null>(null);
@@ -161,6 +162,8 @@ export default function AdminPage() {
   const shown = (data?.businesses || []).filter(
     (b) => filterTest(b) && (!q || (b.name || "").toLowerCase().includes(q) || (b.ownerEmail || "").toLowerCase().includes(q))
   );
+  // The server sends newest first. By expiry: lapsed and soonest first, no date last.
+  if (sortBy === "vence") shown.sort((a, b) => (a.planExpiresAt ?? Infinity) - (b.planExpiresAt ?? Infinity) || 0);
 
   return (
     <div className="container container-wide">
@@ -209,7 +212,7 @@ export default function AdminPage() {
         ) : (
         <>
           {t && (
-            <div className="stat-grid mt">
+            <div className="stat-grid stat-strip mt">
               <StatCard label="Negocios" value={t.businesses} />
               <StatCard label="Pagados" value={t.paid} />
               <StatCard label="Activos (30 días)" value={t.active30d} />
@@ -245,6 +248,16 @@ export default function AdminPage() {
                   {f.label} ({(data?.businesses || []).filter(f.test).length})
                 </button>
               ))}
+              <select
+                className="input"
+                style={{ width: "auto", padding: "6px 10px", fontSize: 14 }}
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                aria-label="Ordenar negocios"
+              >
+                <option value="nuevos">Más nuevos primero</option>
+                <option value="vence">Vencen primero</option>
+              </select>
             </div>
             {!data?.businesses.length ? (
               <p className="muted">Aún no hay negocios registrados.</p>
@@ -257,11 +270,11 @@ export default function AdminPage() {
                     <div style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                       {b.name || "—"}
                       <span className={`plan-badge plan-${b.plan}`}>{b.planLabel}</span>
-                      {b.expired && <span style={{ fontSize: 11, fontWeight: 700, color: "#c62828" }}>· vencido</span>}
+                      <ExpiryNote biz={b} />
                     </div>
                     <div className="muted" style={{ fontSize: 13 }}>
                       {b.ownerEmail || "sin correo"} · {b.stats.clients} clientes · {b.stats.cards} tarjeta(s)
-                      {b.planExpiresAt ? ` · vence ${fmtDate(b.planExpiresAt)}` : ""}
+                      {b.planExpiresAt ? ` · ${b.expired ? "venció" : "vence"} ${fmtDate(b.planExpiresAt)}` : ""}
                     </div>
                     <div className="muted" style={{ fontSize: 13 }}>
                       Última actividad: {fmtAgo(b.lastActivityAt)} · {b.stats.stamps30d} sellos
@@ -292,6 +305,15 @@ export default function AdminPage() {
       )}
     </div>
   );
+}
+
+// Red when the plan lapsed, amber when it runs out within a week.
+function ExpiryNote({ biz }: { biz: BizRow }) {
+  if (biz.expired) return <span style={{ fontSize: 13, fontWeight: 700, color: "#b91c1c" }}>Vencido</span>;
+  if (biz.plan === "gratis" || !biz.planExpiresAt) return null;
+  const days = Math.ceil((biz.planExpiresAt - Date.now()) / DAY);
+  if (days > 7) return null;
+  return <span style={{ fontSize: 13, fontWeight: 700, color: "#b45309" }}>{days <= 1 ? "Vence en 1 día" : `Vence en ${days} días`}</span>;
 }
 
 function StatCard({ label, value }: { label: string; value: number }) {
@@ -558,16 +580,13 @@ function DetailPanel({
           <button className="btn btn-sm btn-outline" style={{ width: "auto" }} onClick={onPlan}>
             Plan
           </button>
-          <button className="btn btn-sm" style={{ width: "auto", background: "#fdecea", color: "#c62828" }} onClick={onDelete}>
-            Eliminar
-          </button>
         </div>
       </div>
 
       <h3 style={{ fontSize: 20, margin: "0 0 4px", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         {biz.name || "—"}
         <span className={`plan-badge plan-${biz.plan}`}>{biz.planLabel}</span>
-        {biz.expired && <span style={{ fontSize: 11, fontWeight: 700, color: "#c62828" }}>· vencido</span>}
+        <ExpiryNote biz={biz} />
       </h3>
 
       {err && <div className="error-box">{err}</div>}
@@ -674,6 +693,13 @@ function DetailPanel({
               )}
             </>
           )}
+
+          {/* Last on the page, away from Entrar / Plan, so it isn't tapped by mistake. */}
+          <div style={{ borderTop: "1px solid var(--border)", marginTop: 24, paddingTop: 14 }}>
+            <button className="btn btn-sm" style={{ width: "auto", background: "#fdecea", color: "#c62828" }} onClick={onDelete}>
+              Eliminar negocio
+            </button>
+          </div>
         </>
       ) : (
         <>

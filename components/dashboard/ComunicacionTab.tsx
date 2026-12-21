@@ -111,8 +111,8 @@ export function ComunicacionTab({ business, planInfo, customers, cards, onChange
   const nextAt = Math.max(dayUnlockAt, gapUnlockAt);
   const windowMs = nextAt === dayUnlockAt && dayLimitHit ? day : gapMs;
   const remainingMs = nextAt ? Math.max(0, nextAt - now) : 0;
-  // 0% right after a send → 100% (ready) when the cooldown elapses.
-  const pct = blocked && windowMs > 0 ? Math.min(100, Math.round(((windowMs - remainingMs) / windowMs) * 100)) : 100;
+  // Waiting: fills up as the cooldown elapses. Ready: how much of today's quota is used.
+  const pct = blocked && windowMs > 0 ? Math.min(100, Math.round(((windowMs - remainingMs) / windowMs) * 100)) : Math.round((usedToday / perDay) * 100);
 
   // Recipients in the selected segment (computed from the dashboard's in-memory list).
   const slotsById = new Map(cards.map((c) => [c.id, c.totalSlots]));
@@ -179,12 +179,12 @@ export function ComunicacionTab({ business, planInfo, customers, cards, onChange
         {/* Send status: progress bar + "usados/permitidos" + countdown */}
         <div style={{ background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 14px", marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: blocked ? "var(--text-secondary)" : "#16a34a" }}>{blocked ? "Próximo envío disponible" : "✓ Listo para enviar"}</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: blocked ? "var(--text-secondary)" : "#15803d" }}>{blocked ? "Próximo envío disponible" : "✓ Listo para enviar"}</span>
             <strong style={{ fontSize: 15 }}>
               {usedToday}/{perDay}
               <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>
                 {" "}
-                hoy
+                usados hoy
               </span>
             </strong>
           </div>
@@ -208,83 +208,88 @@ export function ComunicacionTab({ business, planInfo, customers, cards, onChange
         {err && <div className="error-box">{err}</div>}
         {msg && <div className="success-box">{msg}</div>}
 
-        <div className="field">
-          <label>Enviar a</label>
-          <select className="input" value={segment} onChange={(e) => { setConfirmDup(false); setSegment(e.target.value as Segment); }}>
-            {SEGMENTS.map((s) => (
-              <option key={s.id} value={s.id} disabled={!planInfo.segments && s.id !== "all"}>
-                {s.label}
-                {!planInfo.segments && s.id !== "all" ? " (Negocio)" : ""}
-              </option>
-            ))}
-          </select>
-          <p className="muted" style={{ fontSize: 12, marginTop: 4, marginBottom: 0 }}>
-            {planInfo.segments ? `${segCount} casero(s) en este grupo` : "Mejora al plan Negocio para enviar por segmento (lapsos, casi-completan, VIP…)."}
-          </p>
-        </div>
-
-        <div className="field">
-          <label>Mensaje</label>
-          <textarea ref={msgRef} className="input" rows={3} value={message} onChange={(e) => { setConfirmDup(false); setMessage(e.target.value); }} placeholder="Ej: ¡Hoy 2x1 en cafés! ☕ Ven y suma sellos." maxLength={160} />
-          <p className="muted" style={{ fontSize: 12, marginTop: 4, marginBottom: 0 }}>
-            {message.length}/160
-          </p>
-        </div>
-
-        {/* Live preview: how the notification lands on the casero's phone */}
-        <div className="field">
-          <label>Vista previa</label>
-          <NotifPreview businessName={business.name} logoPng={business.logoPng || cards[0]?.logoPng} color={cards[0]?.cardColor || "#E53935"} text={message.trim()} />
-        </div>
-
-        {confirmDup ? (
-          <ConfirmBar
-            message={`Ya enviaste este mismo mensaje ${dupAgo}. Enviarlo de nuevo consume otro de tus envíos del día.`}
-            confirmLabel="Enviar de nuevo"
-            onConfirm={() => send({ skipDupCheck: true })}
-            onCancel={() => setConfirmDup(false)}
-            busy={busy}
-          />
-        ) : (
-          <button className="btn btn-primary" onClick={() => send()} disabled={busy || blocked || !message.trim() || segCount === 0}>
-            {busy ? "Enviando…" : segCount === 0 ? "Sin caseros en este grupo" : `Enviar a ${segCount} casero(s)`}
-          </button>
-        )}
-
-        {history.length > 0 && (
-          <div style={{ marginTop: 24 }}>
-            <h4 style={{ fontSize: 14, margin: "0 0 8px" }}>Historial de mensajes</h4>
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
-              {history
-                .slice()
-                .reverse()
-                .map((h) => (
-                  <li key={h.at} style={{ background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, wordBreak: "break-word" }}>{h.message}</div>
-                      <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                        {new Date(h.at).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}
-                        {h.segment ? ` · ${h.segment}` : ""}
-                        {h.count != null ? ` · ${h.count} casero(s)` : ""}
-                      </div>
-                    </span>
-                    <button
-                      className="btn btn-sm btn-ghost"
-                      style={{ width: "auto", flex: "0 0 auto" }}
-                      title="Copiar este mensaje al editor"
-                      onClick={() => {
-                        setMessage(h.message);
-                        msgRef.current?.focus();
-                        msgRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-                      }}
-                    >
-                      Usar de nuevo
-                    </button>
-                  </li>
+        <div className={history.length > 0 ? "dash-cols" : undefined}>
+          <div>
+            <div className="field">
+              <label>Enviar a</label>
+              <select className="input" value={segment} onChange={(e) => { setConfirmDup(false); setSegment(e.target.value as Segment); }}>
+                {SEGMENTS.map((s) => (
+                  <option key={s.id} value={s.id} disabled={!planInfo.segments && s.id !== "all"}>
+                    {s.label}
+                    {!planInfo.segments && s.id !== "all" ? " (Negocio)" : ""}
+                  </option>
                 ))}
-            </ul>
+              </select>
+              <p className="muted" style={{ fontSize: 12, marginTop: 4, marginBottom: 0 }}>
+                {planInfo.segments ? `${segCount} casero(s) en este grupo` : "Mejora al plan Negocio para enviar por segmento (lapsos, casi-completan, VIP…)."}
+              </p>
+            </div>
+
+            <div className="field">
+              <label>Mensaje</label>
+              <textarea ref={msgRef} className="input" rows={3} value={message} onChange={(e) => { setConfirmDup(false); setMessage(e.target.value); }} placeholder="Ej: ¡Hoy 2x1 en cafés! ☕ Ven y suma sellos." maxLength={160} />
+              <p className="muted" style={{ fontSize: 12, marginTop: 4, marginBottom: 0 }}>
+                {message.length}/160
+              </p>
+            </div>
+
+            {/* Live preview: how the notification lands on the casero's phone */}
+            <div className="field">
+              <label>Vista previa</label>
+              <NotifPreview businessName={business.name} logoPng={business.logoPng || cards[0]?.logoPng} color={cards[0]?.cardColor || "#E53935"} text={message.trim()} />
+            </div>
+
+            {confirmDup ? (
+              <ConfirmBar
+                message={`Ya enviaste este mismo mensaje ${dupAgo}. Enviarlo de nuevo consume otro de tus envíos del día.`}
+                confirmLabel="Enviar de nuevo"
+                onConfirm={() => send({ skipDupCheck: true })}
+                onCancel={() => setConfirmDup(false)}
+                busy={busy}
+              />
+            ) : (
+              <button className="btn btn-primary" onClick={() => send()} disabled={busy || blocked || !message.trim() || segCount === 0}>
+                {busy ? "Enviando…" : segCount === 0 ? "Sin caseros en este grupo" : `Enviar a ${segCount} casero(s)`}
+              </button>
+            )}
+
           </div>
-        )}
+
+          {history.length > 0 && (
+            <div>
+              <h4 style={{ fontSize: 14, margin: "0 0 8px" }}>Historial de mensajes</h4>
+              <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+                {history
+                  .slice()
+                  .reverse()
+                  .map((h) => (
+                    <li key={h.at} style={{ background: "var(--bg-soft)", border: "1px solid var(--border)", borderRadius: 10, padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 14, wordBreak: "break-word" }}>{h.message}</div>
+                        <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                          {new Date(h.at).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}
+                          {h.segment ? ` · ${h.segment}` : ""}
+                          {h.count != null ? ` · ${h.count} casero(s)` : ""}
+                        </div>
+                      </span>
+                      <button
+                        className="btn btn-sm btn-ghost"
+                        style={{ width: "auto", flex: "0 0 auto" }}
+                        title="Copiar este mensaje al editor"
+                        onClick={() => {
+                          setMessage(h.message);
+                          msgRef.current?.focus();
+                          msgRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                        }}
+                      >
+                        Usar de nuevo
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </div>
 
       {!paid && (

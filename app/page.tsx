@@ -1,23 +1,17 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import { Wallet, QrCode, Bell, Megaphone, Repeat, TrendingUp, Heart, UserPlus, Hand, Eye, Check, X, ArrowRight } from "lucide-react";
+import { Wallet, QrCode, Bell, Megaphone, Repeat, TrendingUp, UserPlus, Hand, Eye, Check, X, ArrowRight } from "lucide-react";
 import { CardPreview } from "@/components/CardPreview";
+import { NotificationsDemo, StatsDemo } from "@/components/HomeShowcase";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { FACEBOOK_URL, INSTAGRAM_URL, whatsappLink } from "@/lib/contact";
 
-// Why a business needs this (the persuasion: retention → sales).
-const WHY = [
-  { Icon: Repeat, acc: "acc-blue", title: "Más visitas", desc: "Premia la fidelidad y dale a tu casero una razón para volver a ti, no a la competencia de al lado." },
-  { Icon: TrendingUp, acc: "acc-green", title: "Más ventas", desc: "Los caseros frecuentes compran más y con más confianza — y retenerlos cuesta mucho menos que conseguir clientes nuevos." },
-  { Icon: Heart, acc: "acc-orange", title: "Más recordación", desc: "Mantén tu negocio presente entre visita y visita, directo en su celular." },
-];
-
-// Four consolidated benefits (details live in pricing + FAQ, not here).
-const FEATURES = [
-  { Icon: Wallet, acc: "acc-blue", title: "Tarjeta de sellos digital", desc: "Vive en Apple Wallet y Google Wallet con tu logo, tus colores y tu ícono — sin que tus caseros descarguen nada." },
-  { Icon: Megaphone, acc: "acc-orange", title: "Promociones que llenan tu local", desc: "Envía ofertas a todos o por segmento, y deja que tus caseros inviten a sus amigos con el programa de referidos." },
-  { Icon: Bell, acc: "acc-amber", title: "Notificaciones automáticas", desc: "Cada sello se ve al instante en su tarjeta, y la bienvenida, la tarjeta completa y el premio le llegan como aviso a su pantalla. Le recuerdas tu negocio sin costo." },
-  { Icon: TrendingUp, acc: "acc-violet", title: "Conoce a tus caseros", desc: "Mira quién vuelve, quién se aleja y quién está por ganar su premio. Exporta tus datos cuando quieras." },
+// The pitch and the features in one: what the owner gains, and how it works.
+const BENEFITS = [
+  { Icon: Repeat, acc: "acc-blue", title: "Más visitas", desc: "Una tarjeta de sellos con tu logo y tus colores en su Apple Wallet o Google Wallet. Siempre a la mano, y una razón para volver a ti." },
+  { Icon: Megaphone, acc: "acc-orange", title: "Más ventas", desc: "Envía promociones a todos o por segmento, y deja que tus caseros inviten a sus amigos con el programa de referidos." },
+  { Icon: Bell, acc: "acc-amber", title: "Más recordación", desc: "La bienvenida, la tarjeta completa y el premio le llegan como aviso a su pantalla. Le recuerdas tu negocio sin costo." },
+  { Icon: TrendingUp, acc: "acc-violet", title: "Conoces a tus caseros", desc: "Mira quién vuelve, quién se aleja y quién está por ganar su premio. Exporta tus datos con los planes de pago." },
 ];
 
 const STEPS = [
@@ -58,7 +52,8 @@ const PLANS = [
     period: "/mes",
     highlight: true,
     badge: "Más popular",
-    cta: "Crear cuenta",
+    cta: "Activar por WhatsApp",
+    whatsapp: "Hola, quiero activar el plan Café de SoyCasero.",
     features: [
       { t: "Todo lo del plan Gratis", ok: true },
       { t: "Caseros ilimitados", ok: true },
@@ -76,7 +71,8 @@ const PLANS = [
     price: "Bs 249",
     period: "/mes",
     highlight: false,
-    cta: "Crear cuenta",
+    cta: "Activar por WhatsApp",
+    whatsapp: "Hola, quiero activar el plan Negocio de SoyCasero.",
     features: [
       { t: "Todo lo del plan Café", ok: true },
       { t: "3 tarjetas / programas", ok: true },
@@ -111,9 +107,6 @@ export default function Home() {
             <a className="nav-anchor" href="#why">
               Beneficios
             </a>
-            <a className="nav-anchor" href="#features">
-              Funciones
-            </a>
             <a className="nav-anchor" href="#pricing">
               Precios
             </a>
@@ -127,6 +120,9 @@ export default function Home() {
               Preguntas
             </a>
           </div>
+          <Link className="nav-login" href="/login">
+            Entrar
+          </Link>
         </nav>
 
         <div className="hero-grid">
@@ -152,12 +148,9 @@ export default function Home() {
                 ¿Ya tienes cuenta? Entrar
               </Link>
             </p>
-            <div className="wallet-badges" style={{ marginTop: 22 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com"}/apple-wallet.png?v=2`} alt="Añadir a Apple Wallet" style={{ height: 50, width: "auto", maxWidth: 200 }} />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com"}/goole-wallet.svg?v=2`} alt="Añadir a Google Wallet" style={{ height: 50, width: "auto", maxWidth: 200 }} />
-            </div>
+            <p style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 600, margin: "18px 0 0" }}>
+              <Wallet size={19} aria-hidden /> Funciona con Apple Wallet y Google Wallet
+            </p>
           </div>
 
           <div className="hero-right">
@@ -218,21 +211,21 @@ export default function Home() {
         </div>
       </section>
 
-      {/* WHY — the sales/retention pitch */}
+      {/* BENEFITS — the pitch and the features together */}
       <section style={{ background: "var(--bg-soft)" }} id="why">
         <div className="landing-section">
           <h2 className="section-title">Por qué tu negocio lo necesita</h2>
           <p className="section-sub">Conseguir un casero nuevo es caro. Hacer que el que ya tienes vuelva es lo que hace crecer tu negocio.</p>
-          <div className="grid-3" style={{ marginTop: 38 }}>
-            {WHY.map((w) => {
-              const Icon = w.Icon;
+          <div className="grid-4" style={{ marginTop: 38 }}>
+            {BENEFITS.map((f) => {
+              const Icon = f.Icon;
               return (
-                <div key={w.title} className={`card lift feature-card ${w.acc}`}>
+                <div key={f.title} className={`card lift feature-card ${f.acc}`}>
                   <span className="icon-badge">
                     <Icon size={24} strokeWidth={2.2} />
                   </span>
-                  <h3 style={{ fontSize: 18, margin: "14px 0 6px" }}>{w.title}</h3>
-                  <p className="feat-text">{w.desc}</p>
+                  <h3 style={{ fontSize: 18, margin: "14px 0 6px" }}>{f.title}</h3>
+                  <p className="feat-text">{f.desc}</p>
                 </div>
               );
             })}
@@ -277,28 +270,6 @@ export default function Home() {
         </p>
       </section>
 
-      {/* FEATURES — four consolidated benefits */}
-      <section style={{ background: "var(--bg-soft)" }} id="features">
-        <div className="landing-section">
-          <h2 className="section-title">Todo lo que necesitas para fidelizar</h2>
-          <p className="section-sub">Sin apps que descargar, sin equipos especiales — hecho para negocios de Bolivia.</p>
-          <div className="grid-4" style={{ marginTop: 38 }}>
-            {FEATURES.map((f) => {
-              const Icon = f.Icon;
-              return (
-                <div key={f.title} className={`card lift feature-card ${f.acc}`}>
-                  <span className="icon-badge">
-                    <Icon size={24} strokeWidth={2.2} />
-                  </span>
-                  <h3 style={{ fontSize: 18, margin: "14px 0 6px" }}>{f.title}</h3>
-                  <p className="feat-text">{f.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
       {/* ANALYTICS SHOWCASE */}
       <section className="landing-section">
         <div style={{ display: "flex", gap: 44, alignItems: "center", flexWrap: "wrap" }}>
@@ -334,12 +305,7 @@ export default function Home() {
             <p className="muted" style={{ fontSize: 13, margin: "12px 0 0" }}>Analíticas avanzadas en los planes de pago.</p>
           </div>
           <div style={{ flex: "1 1 440px", minWidth: 280 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/homepage/stats.png"
-              alt="Panel de analíticas de SoyCasero: caseros, tasa de retorno y gráfico de crecimiento"
-              style={{ width: "100%", height: "auto", borderRadius: 14, border: "1px solid var(--border)", boxShadow: "0 18px 44px rgba(0,0,0,0.15)" }}
-            />
+            <StatsDemo />
           </div>
         </div>
       </section>
@@ -347,13 +313,8 @@ export default function Home() {
       {/* NOTIFICATIONS SHOWCASE — paired with the analytics block above (image left, copy right) */}
       <section className="landing-section" style={{ paddingTop: 0 }}>
         <div style={{ display: "flex", gap: 44, alignItems: "center", flexWrap: "wrap" }}>
-          <div style={{ flex: "1 1 300px", minWidth: 260, textAlign: "center" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/homepage/notifi.jpeg"
-              alt="Notificaciones de SoyCasero en el celular: nuevo sello, tarjeta completa, bienvenida y un mensaje '¡Te extrañamos!'"
-              style={{ width: "100%", maxWidth: 340, height: "auto", borderRadius: 16, border: "1px solid var(--border)", boxShadow: "0 18px 44px rgba(0,0,0,0.15)" }}
-            />
+          <div style={{ flex: "1 1 300px", minWidth: 260 }}>
+            <NotificationsDemo />
           </div>
           <div style={{ flex: "1 1 320px", minWidth: 280 }}>
             <h2 className="section-title" style={{ textAlign: "left" }}>
@@ -438,9 +399,15 @@ export default function Home() {
                     </ul>
                   </details>
                 )}
-                <Link href="/signup" className="btn btn-primary" style={{ marginTop: "auto", textAlign: "center" }}>
-                  {p.cta}
-                </Link>
+                {p.whatsapp ? (
+                  <a href={whatsappLink(p.whatsapp)} target="_blank" rel="noopener noreferrer" className="btn btn-primary" style={{ marginTop: "auto", textAlign: "center" }}>
+                    {p.cta}
+                  </a>
+                ) : (
+                  <Link href="/signup" className="btn btn-primary" style={{ marginTop: "auto", textAlign: "center" }}>
+                    {p.cta}
+                  </Link>
+                )}
               </div>
             ))}
           </div>

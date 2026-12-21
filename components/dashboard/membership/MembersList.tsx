@@ -100,11 +100,11 @@ export function MembersList({ members, onSelect }: { members: Member[]; onSelect
           if (m.expiresAt < now) {
             const d = Math.max(1, Math.ceil((now - m.expiresAt) / DAY));
             venc = `Venció hace ${d} día${d === 1 ? "" : "s"}`;
-            vencColor = "#dc2626";
+            vencColor = "#b91c1c";
           } else {
             const d = Math.max(1, Math.ceil((m.expiresAt - now) / DAY));
             venc = `Vence en ${d} día${d === 1 ? "" : "s"}`;
-            if (expSoon) vencColor = "#d97706";
+            if (expSoon) vencColor = "#b45309";
           }
         }
         return (
@@ -113,6 +113,8 @@ export function MembersList({ members, onSelect }: { members: Member[]; onSelect
             onClick={() => onSelect(m)}
             style={{
               width: "100%",
+              fontFamily: "inherit",
+              fontSize: 15,
               textAlign: "left",
               display: "flex",
               alignItems: "center",
@@ -145,9 +147,14 @@ export function MembersList({ members, onSelect }: { members: Member[]; onSelect
             </span>
             <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0, flex: 1 }}>
               <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: active ? undefined : "var(--text-secondary)" }}>{m.memberName}</strong>
-              <span className="muted" style={{ fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {contact ? `${contact} · ` : ""}
-                {rem != null ? `${rem} visita(s)` : "Ilimitado"} · <span style={vencColor ? { color: vencColor, fontWeight: 600 } : undefined}>{venc}</span>
+              {contact && (
+                <span className="muted" style={{ fontSize: 12.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {contact}
+                </span>
+              )}
+              {/* Never truncated: the expiry is what the counter looks for. */}
+              <span className="muted" style={{ fontSize: 12.5 }}>
+                {rem != null ? `${rem} visita${rem === 1 ? "" : "s"}` : "Ilimitado"} · <span style={vencColor ? { color: vencColor, fontWeight: 600 } : undefined}>{venc}</span>
               </span>
             </span>
             <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flex: "0 0 auto" }}>

@@ -37,15 +37,15 @@ export function MemberVerifyBox({ onChanged }: { onChanged: () => void }) {
       <h3 style={{ marginTop: 0, fontSize: 16 }}>Registrar visita / Verificar socio</h3>
       {err && <div className="error-box">{err}</div>}
       <div className="row" style={{ gap: 8, alignItems: "stretch", flexWrap: "wrap" }}>
+        <button className="btn btn-primary btn-scan" disabled={busy} onClick={() => setScanning(true)}>
+          <ScanLine size={18} aria-hidden /> Escanear
+        </button>
         <input className="input" style={{ flex: "1 1 140px" }} value={code} onChange={(e) => setCode(e.target.value)} placeholder="Código del socio" inputMode="numeric" />
-        <button className="btn btn-primary" style={{ width: "auto" }} disabled={busy} onClick={() => go(false)}>
+        <button className="btn btn-outline" style={{ width: "auto" }} disabled={busy} onClick={() => go(false)}>
           Registrar visita
         </button>
         <button className="btn btn-outline" style={{ width: "auto" }} disabled={busy} onClick={() => go(true)}>
           Verificar
-        </button>
-        <button className="btn btn-outline" style={{ width: "auto", display: "inline-flex", alignItems: "center", gap: 6 }} disabled={busy} onClick={() => setScanning(true)}>
-          <ScanLine size={16} /> Escanear
         </button>
       </div>
 

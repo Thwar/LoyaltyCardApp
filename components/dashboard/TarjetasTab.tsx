@@ -58,7 +58,7 @@ function NewCardTile({ canAdd, planInfo, onNew }: { canAdd: boolean; planInfo: P
 
 /* Counter kit: table-tent mockup of the enrollment QR (how it should look on the
    mostrador), the printable sign (PDF, 2 per letter sheet) and a bare hi-res QR
-   download, and the 3 steps to put it to work. */
+   download. */
 function QrCounterKit({ url, card, businessLogo, hideBranding }: { url: string; card: LoyaltyCard; businessLogo?: string; hideBranding?: boolean }) {
   // Brand logo first (the business's own mark); the card logo is a fallback.
   const logoB64 = businessLogo || card.logoPng;
@@ -111,13 +111,13 @@ function QrCounterKit({ url, card, businessLogo, hideBranding }: { url: string; 
 
   return (
     <div>
-      <p style={{ fontSize: 15, fontWeight: 600, textAlign: "center", margin: "22px 0 12px" }}>Inscribe caseros — pon este QR en tu mostrador</p>
+      <p style={{ fontSize: 15, fontWeight: 600, textAlign: "center", margin: "0 0 12px" }}>Inscribe caseros — pon este QR en tu mostrador</p>
 
       {/* Photoreal mockup: the card's branding composited onto a real blank
           table-tent photo; the overlay percentages are tuned to the tent's face. */}
       {/* containerType lets the overlay size everything in cqw, so the art scales
           with the photo (no fixed px overflowing the tent face on small screens). */}
-      <div style={{ position: "relative", maxWidth: 430, margin: "0 auto", borderRadius: 12, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.18)", containerType: "inline-size" }}>
+      <div style={{ position: "relative", maxWidth: 360, margin: "0 auto", borderRadius: 12, overflow: "hidden", boxShadow: "0 8px 24px rgba(0,0,0,0.18)", containerType: "inline-size" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/physical-signage-bg.jpg" alt="Cartel en el mostrador" style={{ width: "100%", height: "auto", display: "block" }} />
         <div
@@ -178,36 +178,41 @@ function QrCounterKit({ url, card, businessLogo, hideBranding }: { url: string; 
         </button>
       </p>
 
-      {/* The 3 steps to put it to work (styled like /ejemplo) */}
-      <ol style={{ listStyle: "none", padding: 0, margin: "18px 0 0", display: "flex", flexDirection: "column", gap: 16 }}>
-        {[
-          "🖨️ Descarga tu cartel, imprímelo y ponlo junto a tu caja.",
-          "📲 Tu casero lo escanea, llena sus datos y guarda la tarjeta en su wallet — sin instalar nada.",
-          "✅ En cada compra, escanea su tarjeta desde “Sumar sello” y el sello le llega al instante.",
-        ].map((step, i) => (
-          <li key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-            <span
-              style={{
-                flex: "0 0 auto",
-                width: 34,
-                height: 34,
-                borderRadius: "50%",
-                background: "var(--primary)",
-                color: "#fff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontWeight: 800,
-                fontSize: 17,
-              }}
-            >
-              {i + 1}
-            </span>
-            <span style={{ fontSize: 16, lineHeight: 1.4 }}>{step}</span>
-          </li>
-        ))}
-      </ol>
     </div>
+  );
+}
+
+/* The 3 steps to put the QR to work (styled like /ejemplo) */
+function CounterSteps() {
+  return (
+    <ol style={{ listStyle: "none", padding: 0, margin: "18px 0 0", display: "flex", flexDirection: "column", gap: 16 }}>
+      {[
+        "🖨️ Descarga tu cartel, imprímelo y ponlo junto a tu caja.",
+        "📲 Tu casero lo escanea, llena sus datos y guarda la tarjeta en su wallet — sin instalar nada.",
+        "✅ En cada compra, escanea su tarjeta desde “Sumar sello” y el sello le llega al instante.",
+      ].map((step, i) => (
+        <li key={i} style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <span
+            style={{
+              flex: "0 0 auto",
+              width: 34,
+              height: 34,
+              borderRadius: "50%",
+              background: "var(--primary)",
+              color: "#fff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: 800,
+              fontSize: 17,
+            }}
+          >
+            {i + 1}
+          </span>
+          <span style={{ fontSize: 16, lineHeight: 1.4 }}>{step}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -293,35 +298,37 @@ function CardPanel({ card, businessLogo, hideBranding, onEdit, onChanged }: { ca
         </button>
       </div>
 
-      <div className="mt">
-        <CardPreview
-          businessName={card.businessName}
-          totalSlots={card.totalSlots}
-          currentStamps={Math.min(3, card.totalSlots)}
-          rewardDescription={card.rewardDescription}
-          cardColor={card.cardColor}
-          textColor={card.textColor}
-          stampShape={card.stampShape}
-          logoUrl={card.logoPng ? `data:image/png;base64,${card.logoPng}` : undefined}
-        />
-      </div>
-
-      {joinUrl && <QrCounterKit url={joinUrl} card={card} businessLogo={businessLogo} hideBranding={hideBranding} />}
-      <div className="row mt" style={{ gap: 8 }}>
-        <input className="input" readOnly value={joinUrl} onFocus={(e) => e.currentTarget.select()} />
-        <button
-          className="btn btn-sm btn-outline"
-          style={{ flex: "0 0 auto" }}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(joinUrl);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            } catch {}
-          }}
-        >
-          {copied ? "¡Copiado!" : "Copiar"}
-        </button>
+      <div className="dash-cols mt">
+        <div>
+          <CardPreview
+            businessName={card.businessName}
+            totalSlots={card.totalSlots}
+            currentStamps={Math.min(3, card.totalSlots)}
+            rewardDescription={card.rewardDescription}
+            cardColor={card.cardColor}
+            textColor={card.textColor}
+            stampShape={card.stampShape}
+            logoUrl={card.logoPng ? `data:image/png;base64,${card.logoPng}` : undefined}
+          />
+          <div className="row mt" style={{ gap: 8 }}>
+            <input className="input" readOnly value={joinUrl} onFocus={(e) => e.currentTarget.select()} />
+            <button
+              className="btn btn-sm btn-outline"
+              style={{ flex: "0 0 auto" }}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(joinUrl);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                } catch {}
+              }}
+            >
+              {copied ? "¡Copiado!" : "Copiar"}
+            </button>
+          </div>
+          <CounterSteps />
+        </div>
+        {joinUrl && <QrCounterKit url={joinUrl} card={card} businessLogo={businessLogo} hideBranding={hideBranding} />}
       </div>
 
       <div style={{ borderTop: "1px solid var(--border)", paddingTop: 12, marginTop: 14 }}>
@@ -360,7 +367,7 @@ function CardPanel({ card, businessLogo, hideBranding, onEdit, onChanged }: { ca
             )}
             <button
               className="btn"
-              style={{ width: "auto", background: "#fdecea", color: "#c62828" }}
+              style={{ width: "auto", marginLeft: "auto", background: "none", color: "#c62828", fontSize: 14, fontWeight: 600, textDecoration: "underline" }}
               onClick={() => {
                 setErr("");
                 setConfirming("delete");
