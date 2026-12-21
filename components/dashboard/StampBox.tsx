@@ -80,6 +80,9 @@ export function StampBox({ onChanged }: { onChanged: () => void }) {
       {msg && <div className={msg.kind === "err" ? "error-box" : msg.kind === "full" ? "warn-box" : "success-box"}>{msg.text}</div>}
 
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+        <button className="btn btn-primary btn-scan" onClick={() => setScanning(true)} disabled={busy}>
+          <ScanLine size={18} aria-hidden /> Escanear
+        </button>
         <input
           className="input"
           inputMode="numeric"
@@ -89,11 +92,8 @@ export function StampBox({ onChanged }: { onChanged: () => void }) {
           onKeyDown={(e) => e.key === "Enter" && openCard()}
           style={{ flex: "1 1 120px" }}
         />
-        <button className="btn" style={{ flex: "0 0 auto", width: "auto", background: "#e53935", color: "#fff" }} onClick={() => openCard()} disabled={busy}>
+        <button className="btn btn-outline" style={{ flex: "0 0 auto", width: "auto" }} onClick={() => openCard()} disabled={busy}>
           {busy ? "…" : "Buscar"}
-        </button>
-        <button className="btn btn-outline" style={{ flex: "0 0 auto", width: "auto", display: "inline-flex", alignItems: "center", gap: 6 }} onClick={() => setScanning(true)} disabled={busy}>
-          <ScanLine size={16} aria-hidden /> Escanear
         </button>
       </div>
 

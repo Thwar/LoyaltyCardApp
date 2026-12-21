@@ -9,6 +9,7 @@ import { PageLoader } from "@/components/PageLoader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmBar } from "@/components/ConfirmBar";
 import { effectivePlan, getPlan, type PlanId } from "@/lib/plans";
+import { whatsappLink } from "@/lib/contact";
 import { parseLatLng } from "@/lib/geo";
 
 // Read an image file and downscale to a small PNG data URL (keeps uploads tiny).
@@ -236,7 +237,7 @@ export default function AccountPage() {
     ? `Tu plan ${getPlan(plan).label} venció el ${fmtDate(planExpiresAt)}. Ahora estás en Gratis.`
     : storedPaid
       ? planExpiresAt
-        ? `Tu plan se renueva / vence el ${fmtDate(planExpiresAt)}.`
+        ? `Tu plan vence el ${fmtDate(planExpiresAt)}.`
         : "Plan activo, sin fecha de vencimiento."
       : "Plan gratuito — hasta 50 caseros.";
 
@@ -319,9 +320,17 @@ export default function AccountPage() {
             </div>
             <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>{planNote}</p>
             <p className="muted" style={{ fontSize: 13, margin: "8px 0 0" }}>
-              Facturación gestionada manualmente. Para cambiar o renovar tu plan, escríbenos a{" "}
-              <a href="mailto:admin@soycasero.com">admin@soycasero.com</a>.
+              Los planes se activan y renuevan por WhatsApp.
             </p>
+            <a
+              className="btn btn-primary mt"
+              style={{ width: "auto" }}
+              href={whatsappLink(`Hola, quiero ${storedPaid ? "renovar o cambiar" : "mejorar"} mi plan de SoyCasero. Mi cuenta: ${email}`)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {storedPaid ? "Renovar o cambiar plan" : "Mejorar mi plan"}
+            </a>
           </div>
 
           <div className="card mt">
