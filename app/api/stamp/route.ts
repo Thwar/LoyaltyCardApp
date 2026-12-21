@@ -1,12 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { FieldValue, type DocumentData } from "firebase-admin/firestore";
 import { authenticate } from "@/lib/serverAuth";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { COLLECTIONS, type CustomerCard } from "@/lib/types";
 import { getBusinessForUser, getLoyaltyCard, getLoyaltyCardLite } from "@/lib/serverData";
-import { walletConfigured, syncLoyaltyObject } from "@/lib/googleWallet";
-import { appleConfigured } from "@/lib/appleWallet";
-import { sendApplePassPush } from "@/lib/apns";
+import { notifyCustomerPass } from "@/lib/customerPass";
 import { effectivePlan } from "@/lib/plans";
 import { awardReferralStamp } from "@/lib/referral";
 import { NOTIF_DEFAULTS, renderNotif } from "@/lib/notifications";
@@ -37,16 +35,17 @@ export async function POST(req: Request) {
     const pre = await cardsCol.where("businessId", "==", business.id).where("cardCode", "==", cardCode).limit(1).get();
     if (pre.empty) return NextResponse.json({ error: "Código no encontrado." }, { status: 404 });
     const docRef = pre.docs[0].ref;
+    const found = pre.docs[0].data();
 
     // The lookup only renders the card; the write path also feeds the wallet pass
     // builders, which need the logo. Reading the lite version here halves the query
     // (the logo is ~85KB of base64 living inside the document).
-    const loyalty = await (lookupOnly ? getLoyaltyCardLite : getLoyaltyCard)(pre.docs[0].data().loyaltyCardId);
+    const loyalty = await (lookupOnly ? getLoyaltyCardLite : getLoyaltyCard)(found.loyaltyCardId);
     if (!loyalty) return NextResponse.json({ error: "Tarjeta de lealtad no encontrada." }, { status: 404 });
     const totalSlots = loyalty.totalSlots;
 
     if (lookupOnly) {
-      const d = pre.docs[0].data();
+      const d = found;
       const current = Math.min(Number(d.currentStamps || 0), totalSlots);
       // Contact details are deliberately absent — a cajero must not see them, and
       // the counter doesn't need them to stamp a card.
@@ -177,50 +176,31 @@ export async function POST(req: Request) {
 
     const { data, newStamps, completed, redeemed, eventMessage, added } = result;
 
-    // First real stamp for a referred customer → pay their referrer (once). The
-    // referralRewarded flag was flipped inside the transaction, so only the winning
-    // stamp reaches here even under concurrency.
-    if (result.awardReferral) {
-      try {
-        await awardReferralStamp(data.referredBy as string, loyalty, data.customerId as string);
-      } catch (re) {
-        console.error("Referral reward error:", re);
+    // The wallets and the referral payout run after the response: the cashier gets
+    // the result as soon as the stamp is saved instead of waiting ~1s for Google and
+    // Apple. Both are best-effort and the response doesn't depend on them.
+    after(async () => {
+      // First real stamp for a referred customer → pay their referrer (once). The
+      // referralRewarded flag was flipped inside the transaction, so only the winning
+      // stamp reaches here even under concurrency.
+      if (result.awardReferral) {
+        try {
+          await awardReferralStamp(data.referredBy as string, loyalty, data.customerId as string);
+        } catch (re) {
+          console.error("Referral reward error:", re);
+        }
       }
-    }
-
-    // Best-effort: sync the whole Google Wallet object (balance, "Sellos
-    // acumulados", and ACTIVE/INACTIVE) so the lifetime total stays current —
-    // not just the balance.
-    if (walletConfigured() && data.googleObjectId) {
-      try {
-        const updated: CustomerCard = {
-          ...(data as Omit<CustomerCard, "id">),
-          id: docRef.id,
-          currentStamps: newStamps,
-          rewardsRedeemed: redeemed ? Number(data.rewardsRedeemed || 0) + 1 : Number(data.rewardsRedeemed || 0),
-        };
-        const cardForPass = { ...loyalty, logoPng: loyalty.logoPng || business.logoPng };
-        // Google caps notifying messages at 3 per pass per day, so only the events
-        // worth interrupting someone for get one — a routine stamp just updates the
-        // pass face (the customer is standing at the counter watching it happen).
-        await syncLoyaltyObject(updated, cardForPass, eventMessage, business.description, effectivePlan(business).removeBranding, completed || redeemed);
-      } catch (we) {
-        console.error("Wallet update error:", we);
-      }
-    }
-
-    // Best-effort: push the update to the customer's Apple Wallet pass.
-    if (appleConfigured()) {
-      try {
-        const regs = await adminDb()
-          .collection(COLLECTIONS.APPLE_REGISTRATIONS)
-          .where("serialNumber", "==", docRef.id)
-          .get();
-        await sendApplePassPush(regs.docs.map((d) => d.data().pushToken as string));
-      } catch (ae) {
-        console.error("Apple push error:", ae);
-      }
-    }
+      const updated: CustomerCard = {
+        ...(data as Omit<CustomerCard, "id">),
+        id: docRef.id,
+        currentStamps: newStamps,
+        rewardsRedeemed: Number(data.rewardsRedeemed || 0) + (redeemed ? 1 : 0),
+      };
+      // Google caps notifying messages at 3 per pass per day, so only the events
+      // worth interrupting someone for get one — a routine stamp just updates the
+      // pass face (the customer is standing at the counter watching it happen).
+      await notifyCustomerPass(updated, loyalty, business, { message: eventMessage, notify: completed || redeemed });
+    });
 
     return NextResponse.json({
       currentStamps: newStamps,

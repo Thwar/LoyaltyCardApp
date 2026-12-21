@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { COLLECTIONS, type CustomerCard } from "@/lib/types";
-import { getLoyaltyCard, getBusinessById } from "@/lib/serverData";
-import { appleConfigured, buildPkpass, verifyPassDownloadToken } from "@/lib/appleWallet";
-import { effectivePlan } from "@/lib/plans";
+import { appleConfigured, verifyPassDownloadToken } from "@/lib/appleWallet";
+import { buildCustomerPkpass } from "@/lib/customerPass";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,12 +28,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ customerCardId:
     if (!snap.exists) return NextResponse.json({ error: "Tarjeta no encontrada." }, { status: 404 });
     const customer: CustomerCard = { id: snap.id, ...(snap.data() as Omit<CustomerCard, "id">) };
 
-    const card = await getLoyaltyCard(customer.loyaltyCardId);
-    if (!card) return NextResponse.json({ error: "Programa no encontrado." }, { status: 404 });
-
-    const business = await getBusinessById(card.businessId);
-    const cardForPass = { ...card, logoPng: card.logoPng || business?.logoPng };
-    const buffer = await buildPkpass(customer, cardForPass, business?.description, customer.broadcastMessage, business ? effectivePlan(business).removeBranding : false, business?.shopLocation);
+    const built = await buildCustomerPkpass(customer);
+    if (!built) return NextResponse.json({ error: "Programa no encontrado." }, { status: 404 });
+    const { card, buffer } = built;
     const safeName = (card.businessName || "tarjeta").replace(/[^a-z0-9]/gi, "_");
     return new Response(new Uint8Array(buffer), {
       status: 200,

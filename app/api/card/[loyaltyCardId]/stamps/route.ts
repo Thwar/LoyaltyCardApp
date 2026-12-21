@@ -1,4 +1,4 @@
-import { getLoyaltyCard } from "@/lib/serverData";
+import { getLoyaltyCardLite } from "@/lib/serverData";
 import { renderStampHero } from "@/lib/stampStrip";
 
 export const runtime = "nodejs";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // so each stamp change is a new URL and Google re-fetches the updated banner.
 export async function GET(req: Request, ctx: { params: Promise<{ loyaltyCardId: string }> }) {
   const { loyaltyCardId } = await ctx.params;
-  const card = await getLoyaltyCard(loyaltyCardId);
+  const card = await getLoyaltyCardLite(loyaltyCardId); // colors + slots only, no logo
   if (!card) return new Response("Not Found", { status: 404 });
 
   const total = card.totalSlots;

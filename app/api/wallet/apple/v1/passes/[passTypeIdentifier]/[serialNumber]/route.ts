@@ -1,7 +1,8 @@
 import { adminDb } from "@/lib/firebaseAdmin";
 import { COLLECTIONS, type CustomerCard } from "@/lib/types";
-import { getLoyaltyCard, getBusinessById, getMember, getMembershipProgram } from "@/lib/serverData";
-import { buildPkpass, buildMembershipPkpass, verifyApplePassAuth } from "@/lib/appleWallet";
+import { getBusinessById, getMember, getMembershipProgram } from "@/lib/serverData";
+import { buildCustomerPkpass } from "@/lib/customerPass";
+import { buildMembershipPkpass, verifyApplePassAuth } from "@/lib/appleWallet";
 import { effectivePlan } from "@/lib/plans";
 
 export const runtime = "nodejs";
@@ -32,13 +33,9 @@ export async function GET(req: Request, ctx: { params: Promise<Params> }) {
   }
   const customer: CustomerCard = { id: snap.id, ...(snap.data() as Omit<CustomerCard, "id">) };
 
-  const card = await getLoyaltyCard(customer.loyaltyCardId);
-  if (!card) return new Response("Not Found", { status: 404 });
-
-  const business = await getBusinessById(card.businessId);
-  const cardForPass = { ...card, logoPng: card.logoPng || business?.logoPng };
-  const buffer = await buildPkpass(customer, cardForPass, business?.description, customer.broadcastMessage, business ? effectivePlan(business).removeBranding : false, business?.shopLocation);
-  return new Response(new Uint8Array(buffer), {
+  const built = await buildCustomerPkpass(customer);
+  if (!built) return new Response("Not Found", { status: 404 });
+  return new Response(new Uint8Array(built.buffer), {
     status: 200,
     headers: {
       "Content-Type": "application/vnd.apple.pkpass",

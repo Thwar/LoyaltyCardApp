@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
+import { rejectNonCron } from "@/lib/admin";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { COLLECTIONS, type Business, type CustomerCard } from "@/lib/types";
 import { getLoyaltyCardsByBusiness } from "@/lib/serverData";
 import { effectivePlan } from "@/lib/plans";
-import { walletConfigured, syncLoyaltyObject } from "@/lib/googleWallet";
-import { appleConfigured } from "@/lib/appleWallet";
-import { sendApplePassPush } from "@/lib/apns";
+import { notifyCustomerPass } from "@/lib/customerPass";
 import { NOTIF_DEFAULTS, renderNotif } from "@/lib/notifications";
 import { DAY, pickReminder, type ReminderKind } from "@/lib/reminderRules";
 import { birthdayGiftDue, birthdayGrant, laPazToday } from "@/lib/birthdayRules";
@@ -24,10 +23,8 @@ const LIVE_WINDOW_DAYS = 30;
 // "Authorization: Bearer $CRON_SECRET"; without the secret configured nothing runs.
 // ?dryRun=1 lists who would get what, without writing or notifying anyone.
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
-  }
+  const denied = rejectNonCron(req);
+  if (denied) return denied;
   const dryRun = new URL(req.url).searchParams.get("dryRun") === "1";
   const db = adminDb();
   const now = Date.now();
@@ -53,7 +50,7 @@ export async function GET(req: Request) {
     // Cards with reminders off still give birthday gifts (and vice versa): each is decided per customer below.
     const cards = (await getLoyaltyCardsByBusiness(businessId)).filter((c) => c.isActive !== false && (c.autoReminders !== false || c.birthdayGift !== false));
     if (!cards.length) continue;
-    const cardMap = new Map(cards.map((c) => [c.id, { ...c, logoPng: c.logoPng || business.logoPng }]));
+    const cardMap = new Map(cards.map((c) => [c.id, c]));
 
     const custSnap = await db.collection(COLLECTIONS.CUSTOMER_CARDS).where("businessId", "==", businessId).get();
     const due = custSnap.docs
@@ -67,25 +64,28 @@ export async function GET(req: Request) {
       .filter((x) => x.card && x.kind);
     if (!due.length) continue;
 
-    // Apple devices holding these passes (only those can be pushed).
+    // Apple devices holding these passes (only those can be pushed). Chunks of 30
+    // ("in" limit), looked up in parallel.
     const tokensBySerial = new Map<string, string[]>();
     const ids = due.map((x) => x.c.id);
-    for (let i = 0; i < ids.length; i += 30) {
-      const regs = await db.collection(COLLECTIONS.APPLE_REGISTRATIONS).where("serialNumber", "in", ids.slice(i, i + 30)).get();
-      for (const r of regs.docs) {
-        const { serialNumber, pushToken } = r.data() as { serialNumber: string; pushToken: string };
-        tokensBySerial.set(serialNumber, [...(tokensBySerial.get(serialNumber) || []), pushToken]);
-      }
+    const regSnaps = await Promise.all(
+      Array.from({ length: Math.ceil(ids.length / 30) }, (_, i) =>
+        db.collection(COLLECTIONS.APPLE_REGISTRATIONS).where("serialNumber", "in", ids.slice(i * 30, i * 30 + 30)).get()
+      )
+    );
+    for (const r of regSnaps.flatMap((s) => s.docs)) {
+      const { serialNumber, pushToken } = r.data() as { serialNumber: string; pushToken: string };
+      tokensBySerial.set(serialNumber, [...(tokensBySerial.get(serialNumber) || []), pushToken]);
     }
 
-    for (const { c, card, kind } of due) {
+    const handle = async ({ c, card, kind }: (typeof due)[number]) => {
       const tokens = tokensBySerial.get(c.id) || [];
       const lastVisit = Math.max(c.lastStampDate || 0, c.createdAt || 0);
       const idleDays = Math.floor((now - lastVisit) / DAY);
 
       if (kind === "birthday") {
         planned.push({ businessId, business: business.name, cardCode: c.cardCode, kind, idleDays, message: birthdayGrant(card!, c.currentStamps || 0).message });
-        if (dryRun) continue;
+        if (dryRun) return;
         try {
           // In a transaction: a stamp at the counter at the same moment can't overfill
           // the card, and a second run the same day can't give the gift twice.
@@ -100,23 +100,19 @@ export async function GET(req: Request) {
             t.update(ref, u);
             return u;
           });
-          if (!update) continue;
-          if (appleConfigured() && tokens.length) await sendApplePassPush(tokens);
-          if (walletConfigured() && c.googleObjectId) {
-            await syncLoyaltyObject({ ...c, ...update }, card!, update.lastEvent, business.description, plan.removeBranding, true);
-          }
-          sent++;
+          if (!update) return;
+          // Given even without a wallet pass (it's stamps); the pushes skip a missing pass.
+          if (await notifyCustomerPass({ ...c, ...update }, card!, business, { message: update.lastEvent, notify: true, tokens })) sent++;
+          else failed++;
         } catch (e) {
           failed++;
           console.error("[reminders] birthday", c.id, e);
         }
-        continue;
+        return;
       }
 
-      // Reminders are only a notification, so they need a wallet pass to land on. (The
-      // birthday gift above is stamps too: it's given even without a pass, and the pushes
-      // inside it already skip a missing Apple or Google pass.)
-      if (!tokens.length && !c.googleObjectId) continue;
+      // Reminders are only a notification, so they need a wallet pass to land on.
+      if (!tokens.length && !c.googleObjectId) return;
       const template =
         kind === "almost"
           ? (plan.paid && card!.almostMessage) || NOTIF_DEFAULTS.almost
@@ -125,21 +121,21 @@ export async function GET(req: Request) {
             : (plan.paid && card!.missYouMessage) || NOTIF_DEFAULTS.missYou;
       const message = renderNotif(template, c.currentStamps || 0, card!.totalSlots);
       planned.push({ businessId, business: business.name, cardCode: c.cardCode, kind: kind!, idleDays, message });
-      if (dryRun) continue;
+      if (dryRun) return;
 
       try {
         const update = { lastEvent: message, lastEventNotify: true, appleUpdatedTag: now, lastReminderAt: now, lastReminderKind: kind as ReminderKind };
         await db.collection(COLLECTIONS.CUSTOMER_CARDS).doc(c.id).update(update);
-        if (appleConfigured() && tokens.length) await sendApplePassPush(tokens);
-        if (walletConfigured() && c.googleObjectId) {
-          await syncLoyaltyObject({ ...c, ...update }, card!, message, business.description, plan.removeBranding, true);
-        }
-        sent++;
+        if (await notifyCustomerPass({ ...c, ...update }, card!, business, { message, notify: true, tokens })) sent++;
+        else failed++;
       } catch (e) {
         failed++;
         console.error("[reminders]", c.id, e);
       }
-    }
+    };
+
+    // 10 customers at a time: one by one, a few hundred due reminders would outrun maxDuration.
+    for (let i = 0; i < due.length; i += 10) await Promise.all(due.slice(i, i + 10).map(handle));
   }
 
   console.log(`[reminders] ${dryRun ? "dry run" : "sent"}: ${planned.length} planned, ${sent} sent, ${failed} failed, ${liveIds.length} live businesses`);

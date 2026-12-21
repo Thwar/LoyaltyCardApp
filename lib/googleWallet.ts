@@ -8,9 +8,11 @@ import crypto from "node:crypto";
 import { getServiceAccount } from "./firebaseAdmin";
 import type { CustomerCard, LoyaltyCard, Member, MembershipProgram } from "./types";
 import { memberStatus, visitsRemaining, MEMBER_STATUS_LABEL } from "./membership";
+import { logoVersion } from "./logo";
 
 const BASE = "https://walletobjects.googleapis.com/walletobjects/v1";
 const SCOPE = "https://www.googleapis.com/auth/wallet_object.issuer";
+const SITE_BASE = process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com";
 
 export function walletConfigured(): boolean {
   return !!(process.env.GOOGLE_WALLET_ISSUER_ID && process.env.GCP_SERVICE_ACCOUNT_KEY);
@@ -31,7 +33,7 @@ const objectIdFor = (customerCardId: string) => `${issuerId()}.cust_${customerCa
 function businessLogoUri(card: LoyaltyCard): string | null {
   if (!card.logoPng) return null;
   const base = process.env.NEXT_PUBLIC_BASE_URL || "";
-  const v = crypto.createHash("sha1").update(card.logoPng).digest("hex").slice(0, 10);
+  const v = logoVersion(card.logoPng);
   return `${base}/api/card/${card.id}/logo?v=${v}`;
 }
 
@@ -39,8 +41,8 @@ function businessLogoUri(card: LoyaltyCard): string | null {
 // circular program logo, where a wide/white wordmark would crop or vanish.
 function businessLogoSquareUri(card: LoyaltyCard): string | null {
   if (!card.logoPng) return null;
-  const base = process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com";
-  const v = crypto.createHash("sha1").update(card.logoPng).digest("hex").slice(0, 10);
+  const base = SITE_BASE;
+  const v = logoVersion(card.logoPng);
   return `${base}/api/card/${card.id}/logo?shape=square&v=${v}`;
 }
 
@@ -48,7 +50,7 @@ function businessLogoSquareUri(card: LoyaltyCard): string | null {
 // heroImage overrides the class hero, and the ?filled= URL changes on every stamp
 // so Google re-fetches the updated banner. ?v= busts the cache on a design change.
 function stampHeroUri(card: LoyaltyCard, currentStamps: number): string {
-  const base = process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com";
+  const base = SITE_BASE;
   const v = crypto
     .createHash("sha1")
     .update(`${card.stampShape || "circle"}|${card.cardColor}|${card.textColor}|${card.totalSlots}`)
@@ -89,7 +91,7 @@ function formatDate(ts?: number): string {
 // PATCH in syncLoyaltyObject removes the link from passes that already have it.
 function referralLinks(card: LoyaltyCard, customer: CustomerCard) {
   if (card.referralsEnabled === false) return { uris: [] };
-  const base = process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com";
+  const base = SITE_BASE;
   return { uris: [{ uri: `${base}/share/${customer.id}`, description: "Invita y gana un sello", id: "referral" }] };
 }
 
@@ -202,7 +204,7 @@ async function ensureLoyaltyClass(card: LoyaltyCard): Promise<string> {
   // Business logo (square, on the card color) for the circular program logo;
   // falls back to the square SoyCasero red mark when the business has no logo.
   const logoUri =
-    businessLogoSquareUri(card) || `${process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com"}/icon.png`;
+    businessLogoSquareUri(card) || `${SITE_BASE}/icon.png`;
   const heroUri = businessLogoUri(card);
   const loyaltyClass = {
     id,
@@ -261,7 +263,7 @@ export async function syncLoyaltyClass(card: LoyaltyCard): Promise<void> {
   const id = classIdFor(card.id);
   const heroUri = businessLogoUri(card);
   const logoUri =
-    businessLogoSquareUri(card) || `${process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com"}/icon.png`;
+    businessLogoSquareUri(card) || `${SITE_BASE}/icon.png`;
   const res = await api("PATCH", `/loyaltyClass/${id}`, {
     // Required when modifying an already-APPROVED class (Google rejects the PATCH
     // otherwise); re-submits the class for review.
@@ -330,8 +332,8 @@ const genericObjectIdFor = (memberId: string) => `${issuerId()}.member_${memberI
 
 function programLogoUri(program: MembershipProgram): string | null {
   if (!program.logoPng) return null;
-  const base = process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com";
-  const v = crypto.createHash("sha1").update(program.logoPng).digest("hex").slice(0, 10);
+  const base = SITE_BASE;
+  const v = logoVersion(program.logoPng);
   return `${base}/api/membership/${program.id}/logo?shape=square&v=${v}`;
 }
 
@@ -363,7 +365,7 @@ function membershipModules(member: Member, program: MembershipProgram) {
 }
 
 function membershipObject(member: Member, program: MembershipProgram, classId: string) {
-  const logoUri = programLogoUri(program) || `${process.env.NEXT_PUBLIC_BASE_URL || "https://www.soycasero.com"}/icon.png`;
+  const logoUri = programLogoUri(program) || `${SITE_BASE}/icon.png`;
   return {
     id: genericObjectIdFor(member.id),
     classId,

@@ -26,10 +26,11 @@ export async function GET(req: Request) {
   // range on timestamp, so no composite index needed).
   const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
   const [bizSnap, cardSnap, custSnap, memberSnap, recentStamps, recentVisits, stamps, rewards, appleRegs, visits] = await Promise.all([
-    db.collection(COLLECTIONS.BUSINESSES).get(),
-    db.collection(COLLECTIONS.LOYALTY_CARDS).get(),
-    db.collection(COLLECTIONS.CUSTOMER_CARDS).get(),
-    db.collection(COLLECTIONS.MEMBERS).get(),
+    // Only the fields used below: skips every logo (~85KB of base64 per business and card).
+    db.collection(COLLECTIONS.BUSINESSES).select("name", "ownerId", "ownerEmail", "createdAt", "plan", "planExpiresAt").get(),
+    db.collection(COLLECTIONS.LOYALTY_CARDS).select("businessId", "totalSlots").get(),
+    db.collection(COLLECTIONS.CUSTOMER_CARDS).select("businessId", "customerId", "loyaltyCardId", "lastStampDate", "createdAt", "rewardsRedeemed", "currentStamps").get(),
+    db.collection(COLLECTIONS.MEMBERS).select("businessId", "lastVisitDate", "createdAt").get(),
     db.collection(COLLECTIONS.STAMPS).where("timestamp", ">=", since).select("businessId").get(),
     db.collection(COLLECTIONS.VISITS).where("timestamp", ">=", since).select("businessId").get(),
     count(COLLECTIONS.STAMPS),
@@ -67,11 +68,25 @@ export async function GET(req: Request) {
     })
   );
 
+  // Grouped once by business (instead of filtering every list for every business).
+  const byBiz = <T extends { businessId: string }>(items: T[]) => {
+    const m = new Map<string, T[]>();
+    for (const it of items) {
+      const list = m.get(it.businessId);
+      if (list) list.push(it);
+      else m.set(it.businessId, [it]);
+    }
+    return m;
+  };
+  const custsByBiz = byBiz(custs);
+  const membersByBiz = byBiz(members);
+  const cardsByBiz = byBiz(cards);
+
   const businesses = bizSnap.docs
     .map((d, i) => {
       const b = { id: d.id, ...(d.data() as Omit<Business, "id">) };
-      const bizCusts = custs.filter((c) => c.businessId === b.id);
-      const bizMembers = members.filter((m) => m.businessId === b.id);
+      const bizCusts = custsByBiz.get(b.id) || [];
+      const bizMembers = membersByBiz.get(b.id) || [];
       const base = getPlan(b.plan);
       const eff = effectivePlan(b);
       // Latest sign of life: a stamp, a visit, or a new client/member joining.
@@ -97,7 +112,7 @@ export async function GET(req: Request) {
           visits30d: visits30ByBiz.get(b.id) || 0,
           vipMembers: bizMembers.length,
           clients: new Set(bizCusts.map(clientKey)).size,
-          cards: cards.filter((c) => c.businessId === b.id).length,
+          cards: (cardsByBiz.get(b.id) || []).length,
           memberships: bizCusts.length,
           redemptions: bizCusts.reduce((s, c) => s + (c.rewardsRedeemed || 0), 0),
           stampsGiven: bizCusts.reduce(

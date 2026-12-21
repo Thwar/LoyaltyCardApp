@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rejectNonCron } from "@/lib/admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminAuth, adminDb } from "@/lib/firebaseAdmin";
 import { COLLECTIONS, type Business, type CustomerCard, type LoyaltyCard } from "@/lib/types";
@@ -24,10 +25,8 @@ function toMs(v: unknown): number | undefined {
 // ?dryRun=1 lists what would be sent without sending; &weekly=1 also computes the
 // weekly summaries on a day that isn't Monday (for checking them).
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
-  }
+  const denied = rejectNonCron(req);
+  if (denied) return denied;
   const url = new URL(req.url);
   const dryRun = url.searchParams.get("dryRun") === "1";
   const now = Date.now();
@@ -45,7 +44,11 @@ export async function GET(req: Request) {
 
   const group = <T,>(items: T[], key: (t: T) => string) => {
     const m = new Map<string, T[]>();
-    for (const it of items) m.set(key(it), [...(m.get(key(it)) || []), it]);
+    for (const it of items) {
+      const list = m.get(key(it));
+      if (list) list.push(it);
+      else m.set(key(it), [it]);
+    }
     return m;
   };
   type CardRow = Pick<LoyaltyCard, "businessId" | "createdAt" | "deletedAt" | "totalSlots"> & { id: string };

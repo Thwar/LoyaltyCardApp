@@ -5,8 +5,8 @@ import { COLLECTIONS, type CustomerCard } from "@/lib/types";
 import { getBusinessByOwner, getLoyaltyCardsByBusiness } from "@/lib/serverData";
 import { effectivePlan } from "@/lib/plans";
 import { walletConfigured, syncLoyaltyObject } from "@/lib/googleWallet";
-import { appleConfigured } from "@/lib/appleWallet";
-import { notifyAllCustomerPasses } from "@/lib/appleNotify";
+import { pushApplePasses } from "@/lib/appleNotify";
+import { passContext } from "@/lib/customerPass";
 import { SEGMENTS, inSegment, type Segment } from "@/lib/segments";
 
 export const runtime = "nodejs";
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
 
     // Resolve each card's logo (business logo as the default) + slots for segmenting.
     const cards = await getLoyaltyCardsByBusiness(business.id);
-    const cardMap = new Map(cards.map((c) => [c.id, { ...c, logoPng: c.logoPng || business.logoPng }]));
+    const cardMap = new Map(cards.map((c) => [c.id, passContext(c, business).card]));
     const slotsOf = (cid: string) => cardMap.get(cid)?.totalSlots ?? 0;
 
     // Filter the audience to the chosen segment. Holders of a deleted card are
@@ -93,12 +93,12 @@ export async function POST(req: Request) {
       targets.slice(i, i + 400).forEach((d) => batch.update(d.ref, { broadcastMessage: message, appleUpdatedTag: now }));
       await batch.commit();
     }
-    if (appleConfigured()) {
-      try {
-        await notifyAllCustomerPasses(business.id);
-      } catch (e) {
-        console.error("[broadcast] apple push:", e);
-      }
+    // Push only the targets: their tags were just bumped above. (This used to re-read,
+    // re-bump and push every pass in the business, waking non-targets for nothing.)
+    try {
+      await pushApplePasses(targets.map((d) => d.id));
+    } catch (e) {
+      console.error("[broadcast] apple push:", e);
     }
 
     // Google: per-object message, only to targets with a Google pass (chunked for timeout safety).

@@ -18,17 +18,23 @@ export async function GET(req: Request, ctx: { params: Promise<Params> }) {
     .get();
   if (regs.empty) return new Response(null, { status: 204 });
 
+  // The serial is a loyalty card OR a membership: read all of the device's serials as
+  // customer cards in one batched call (only the tag), then the misses as members.
+  // Apple calls this after every push, so this replaced 1-2 sequential reads per pass.
+  const db = adminDb();
+  const serials = [...new Set(regs.docs.map((r) => r.data().serialNumber as string))];
+  const tagOnly = { fieldMask: ["appleUpdatedTag"] };
+  const cardSnaps = await db.getAll(...serials.map((s) => db.collection(COLLECTIONS.CUSTOMER_CARDS).doc(s)), tagOnly);
+  const missing = cardSnaps.filter((d) => !d.exists).map((d) => d.id);
+  const memberSnaps = missing.length ? await db.getAll(...missing.map((s) => db.collection(COLLECTIONS.MEMBERS).doc(s)), tagOnly) : [];
+
   const serialNumbers: string[] = [];
   let maxTag = since;
-  for (const r of regs.docs) {
-    const serial = r.data().serialNumber as string;
-    // The serial is a loyalty card OR a membership; check both.
-    let data = (await adminDb().collection(COLLECTIONS.CUSTOMER_CARDS).doc(serial).get()).data();
-    if (!data) data = (await adminDb().collection(COLLECTIONS.MEMBERS).doc(serial).get()).data();
-    if (!data) continue;
-    const tag = Number((data as { appleUpdatedTag?: number })?.appleUpdatedTag || 0);
+  for (const d of [...cardSnaps, ...memberSnaps]) {
+    if (!d.exists) continue;
+    const tag = Number(d.get("appleUpdatedTag") || 0);
     if (tag > since) {
-      serialNumbers.push(serial);
+      serialNumbers.push(d.id);
       if (tag > maxTag) maxTag = tag;
     }
   }
