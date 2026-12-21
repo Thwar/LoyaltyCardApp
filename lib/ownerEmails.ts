@@ -61,7 +61,7 @@ const NUDGES: Record<`${NudgeStage}-d${number}`, { subject: string; heading: str
     heading: "Tu primer casero",
     body: ["Lo que mejor funciona es ofrecerla al momento de cobrar. Por ejemplo:"],
     tip: "«¿Quieres tu tarjeta de sellos? Escanea este QR: es gratis, se guarda en tu celular y ya te regalo el primer sello.»",
-    cta: "Ver mi QR",
+    cta: "Ver mi cartel",
   },
   "noClients-d7": {
     subject: "¿Necesitas ayuda para arrancar?",
