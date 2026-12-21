@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Lock } from "lucide-react";
 import { authedFetch } from "@/lib/clientApi";
 import { CardPreview } from "@/components/CardPreview";
+import { DEFAULT_COUNTRY_CODE, PhoneField } from "@/components/PhoneField";
+import { SetupHelp } from "@/components/SetupHelp";
 import { normalizeHex, fileToResizedPng } from "@/components/dashboard/shared";
 import { CARD_COLOR_CHOICES, CARD_DEFAULTS, COOLDOWN_CHOICES } from "@/lib/theme";
 import { ALMOST_AFTER_DAYS, COME_BACK_AFTER_DAYS, DEFAULT_MISS_YOU_DAYS, MISS_YOU_CHOICES } from "@/lib/reminderRules";
@@ -18,39 +20,54 @@ import type { PlanInfo } from "@/lib/plans";
 /* ---------- First-run: set up the business ---------- */
 export function BusinessSetupForm({ onSaved }: { onSaved: () => void }) {
   const [name, setName] = useState("");
+  const [ownerName, setOwnerName] = useState("");
+  const [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE);
+  const [phone, setPhone] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
 
   async function save() {
+    if (!ownerName.trim()) return setErr("Ingresa tu nombre completo.");
     if (!name.trim()) return setErr("Ingresa el nombre de tu negocio.");
+    if (!phone.trim()) return setErr("Ingresa tu número de celular.");
     setErr("");
     setSaving(true);
-    const res = await authedFetch("/api/business/setup", {
-      method: "POST",
-      body: JSON.stringify({ businessName: name.trim() }),
-    });
-    const json = await res.json();
-    setSaving(false);
-    if (!res.ok) return setErr(json.error || "No se pudo guardar.");
-    onSaved();
+    try {
+      const res = await authedFetch("/api/business/setup", {
+        method: "POST",
+        body: JSON.stringify({ businessName: name.trim(), ownerName: ownerName.trim(), ownerPhone: `${countryCode} ${phone.trim()}` }),
+      });
+      if (!res.ok) throw new Error(`setup ${res.status}`);
+      onSaved();
+    } catch {
+      setErr("No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
     <div>
       <h1 style={{ fontSize: 24 }}>Configura tu negocio</h1>
       <p className="muted" style={{ marginBottom: 18 }}>
-        Empecemos con el nombre de tu negocio.
+        Tu cuenta ya está creada. Solo faltan estos datos.
       </p>
       {err && <div className="error-box">{err}</div>}
       <div className="card">
         <div className="field">
-          <label>Nombre del negocio</label>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Café Central" onKeyDown={(e) => e.key === "Enter" && save()} />
+          <label>Nombre completo</label>
+          <input className="input" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder="Ej: Rubén Pérez" />
         </div>
+        <div className="field">
+          <label>Nombre del negocio</label>
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej: Café Central" />
+        </div>
+        <PhoneField countryCode={countryCode} onCountryCode={setCountryCode} phone={phone} onPhone={setPhone} />
         <button className="btn btn-primary mt" onClick={save} disabled={saving}>
           {saving ? "Guardando…" : "Continuar"}
         </button>
       </div>
+      <SetupHelp />
     </div>
   );
 }
@@ -168,129 +185,6 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
             {formTab === "tarjeta" ? (
               <>
                 <div className="field">
-                  <label>Forma del sello</label>
-                  {planInfo.paid ? (
-                    <select className="input" value={stampShape} onChange={(e) => setStampShape(e.target.value as StampShape)}>
-                      <optgroup label="Formas">
-                        {STAMP_SHAPES.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </optgroup>
-                      <optgroup label="Íconos">
-                        {STAMP_ICONS.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </optgroup>
-                    </select>
-                  ) : (
-                    <>
-                      <select className="input" value="circle" disabled style={{ opacity: 0.6, cursor: "not-allowed" }}>
-                        <option value="circle">Círculo</option>
-                      </select>
-                      <p className="muted" style={{ fontSize: 12, marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                        <Lock size={13} aria-hidden /> Mejora al plan Café o Negocio para elegir estrella, diamante y más.
-                      </p>
-                    </>
-                  )}
-                </div>
-
-                <div className="field">
-                  <label>Espera entre sellos</label>
-                  <select className="input" value={stampCooldownHours} onChange={(e) => setStampCooldownHours(Number(e.target.value))}>
-                    {COOLDOWN_CHOICES.map((h) => (
-                      <option key={h} value={h}>
-                        {h === 0 ? "Sin espera" : h === 24 ? "1 día" : `${h} hora${h > 1 ? "s" : ""}`}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                    Evita sellos repetidos: la misma tarjeta no puede recibir otro sello hasta que pase este tiempo. Si una compra
-                    vale varios sellos, súmalos en un solo escaneo.
-                  </p>
-                </div>
-
-                <div className="field">
-                  <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
-                    <input
-                      type="checkbox"
-                      checked={referralsEnabled}
-                      onChange={(e) => setReferralsEnabled(e.target.checked)}
-                      style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
-                    />
-                    <span>Invita y gana un sello</span>
-                  </label>
-                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                    Muestra en la tarjeta un link para que tus caseros inviten a sus amigos: cuando un amigo se une y recibe su
-                    primer sello, quien lo invitó gana un sello. Desactívalo si no quieres regalar sellos por invitaciones; el link
-                    desaparece de las tarjetas que ya están en los celulares.
-                  </p>
-                </div>
-
-                <div className="field">
-                  <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
-                    <input
-                      type="checkbox"
-                      checked={birthdayGift}
-                      onChange={(e) => setBirthdayGift(e.target.checked)}
-                      style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
-                    />
-                    <span>Regalo de cumpleaños 🎂</span>
-                  </label>
-                  {birthdayGift && (
-                    <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
-                      <span style={{ fontSize: 14 }}>Regalar</span>
-                      <select className="input" style={{ width: "auto" }} value={giftStamps} onChange={(e) => setGiftStamps(Number(e.target.value))}>
-                        {BIRTHDAY_STAMP_CHOICES.map((n) => (
-                          <option key={n} value={n}>
-                            {n} sello{n > 1 ? "s" : ""}
-                          </option>
-                        ))}
-                      </select>
-                      <span style={{ fontSize: 14 }}>en su cumpleaños</span>
-                    </div>
-                  )}
-                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                    Al unirse a tu tarjeta, el casero puede anotar su cumpleaños (opcional). Ese día le sumamos los sellos y le llega un
-                    «¡Feliz cumpleaños!» a su celular, sin que hagas nada. Una vez al año. Disponible en todos los planes.
-                  </p>
-                </div>
-
-                <div className="field">
-                  <label>Código en la tarjeta</label>
-                  <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-                    {(
-                      [
-                        { id: "pdf417", label: "Código de barras" },
-                        { id: "qr", label: "Código QR" },
-                      ] as const
-                    ).map((o) => (
-                      <button
-                        key={o.id}
-                        type="button"
-                        onClick={() => setBarcodeType(o.id)}
-                        className="btn"
-                        style={{
-                          width: "auto",
-                          flex: "1 1 140px",
-                          background: barcodeType === o.id ? "var(--primary)" : "#fff",
-                          color: barcodeType === o.id ? "#fff" : "var(--text)",
-                          border: barcodeType === o.id ? "2px solid var(--primary)" : "1px solid var(--border)",
-                        }}
-                      >
-                        {o.label}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
-                    Es el código que tu equipo escanea para sumar sellos. Ambos funcionan con el escáner de la app; elige el que prefieras visualmente.
-                  </p>
-                </div>
-
-                <div className="field">
                   <label>¿Cuántos sellos para ganar la recompensa?</label>
                   <select className="input" value={totalSlots} onChange={(e) => setTotalSlots(Number(e.target.value))}>
                     {Array.from({ length: CARD_DEFAULTS.MAX_SLOTS - CARD_DEFAULTS.MIN_SLOTS + 1 }).map((_, i) => {
@@ -308,6 +202,28 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
                   <label>Recompensa</label>
                   <input className="input" value={rewardDescription} onChange={(e) => setRewardDescription(e.target.value)} placeholder="Ej: Un café gratis" />
                 </div>
+
+                {planInfo.paid && (
+                  <div className="field">
+                    <label>Forma del sello</label>
+                    <select className="input" value={stampShape} onChange={(e) => setStampShape(e.target.value as StampShape)}>
+                      <optgroup label="Formas">
+                        {STAMP_SHAPES.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Íconos">
+                        {STAMP_ICONS.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+                )}
 
                 <div className="field">
                   <label>Color de la tarjeta</label>
@@ -386,6 +302,118 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
                     Apple Wallet el logo va en una franja pequeña arriba (máx. 160 × 50 pt), así que las imágenes cuadradas se verán chicas.
                   </p>
                 </div>
+
+                <details className="more-options">
+                  <summary>
+                    <span>
+                      Más opciones
+                      <span className="muted">Invitaciones, cumpleaños, espera entre sellos y código</span>
+                    </span>
+                  </summary>
+                  <div className="field">
+                    <label>Espera entre sellos</label>
+                    <select className="input" value={stampCooldownHours} onChange={(e) => setStampCooldownHours(Number(e.target.value))}>
+                      {COOLDOWN_CHOICES.map((h) => (
+                        <option key={h} value={h}>
+                          {h === 0 ? "Sin espera" : h === 24 ? "1 día" : `${h} hora${h > 1 ? "s" : ""}`}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                      Evita sellos repetidos: la misma tarjeta no puede recibir otro sello hasta que pase este tiempo. Si una compra
+                      vale varios sellos, súmalos en un solo escaneo.
+                    </p>
+                  </div>
+
+                  <div className="field">
+                    <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={referralsEnabled}
+                        onChange={(e) => setReferralsEnabled(e.target.checked)}
+                        style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+                      />
+                      <span>Invita y gana un sello</span>
+                    </label>
+                    <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                      Muestra en la tarjeta un link para que tus caseros inviten a sus amigos: cuando un amigo se une y recibe su
+                      primer sello, quien lo invitó gana un sello. Desactívalo si no quieres regalar sellos por invitaciones; el link
+                      desaparece de las tarjetas que ya están en los celulares.
+                    </p>
+                  </div>
+
+                  <div className="field">
+                    <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={birthdayGift}
+                        onChange={(e) => setBirthdayGift(e.target.checked)}
+                        style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+                      />
+                      <span>Regalo de cumpleaños 🎂</span>
+                    </label>
+                    {birthdayGift && (
+                      <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
+                        <span style={{ fontSize: 14 }}>Regalar</span>
+                        <select className="input" style={{ width: "auto" }} value={giftStamps} onChange={(e) => setGiftStamps(Number(e.target.value))}>
+                          {BIRTHDAY_STAMP_CHOICES.map((n) => (
+                            <option key={n} value={n}>
+                              {n} sello{n > 1 ? "s" : ""}
+                            </option>
+                          ))}
+                        </select>
+                        <span style={{ fontSize: 14 }}>en su cumpleaños</span>
+                      </div>
+                    )}
+                    <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                      Al unirse a tu tarjeta, el casero puede anotar su cumpleaños (opcional). Ese día le sumamos los sellos y le llega un
+                      «¡Feliz cumpleaños!» a su celular, sin que hagas nada. Una vez al año. Disponible en todos los planes.
+                    </p>
+                  </div>
+
+                  <div className="field">
+                    <label>Código en la tarjeta</label>
+                    <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                      {(
+                        [
+                          { id: "pdf417", label: "Código de barras" },
+                          { id: "qr", label: "Código QR" },
+                        ] as const
+                      ).map((o) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          onClick={() => setBarcodeType(o.id)}
+                          className="btn"
+                          style={{
+                            width: "auto",
+                            flex: "1 1 140px",
+                            background: barcodeType === o.id ? "var(--primary)" : "#fff",
+                            color: barcodeType === o.id ? "#fff" : "var(--text)",
+                            border: barcodeType === o.id ? "2px solid var(--primary)" : "1px solid var(--border)",
+                          }}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                      Es el código que tu equipo escanea para sumar sellos. Ambos funcionan con el escáner de la app; elige el que prefieras visualmente.
+                    </p>
+                  </div>
+
+                  {!planInfo.paid && (
+                    <div className="field">
+                      <label>Forma del sello</label>
+                      <select className="input" value="circle" disabled style={{ opacity: 0.6, cursor: "not-allowed" }}>
+                        <option value="circle">Círculo</option>
+                      </select>
+                      <p className="muted" style={{ fontSize: 12, marginTop: 6, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Lock size={13} aria-hidden /> Mejora al plan Café o Negocio para elegir estrella, diamante y más.
+                      </p>
+                    </div>
+                  )}
+                </details>
               </>
             ) : (
               <>
@@ -467,6 +495,7 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
             <button className="btn btn-primary mt" onClick={save} disabled={saving}>
               {saving ? "Guardando…" : existing ? "Guardar cambios" : "Crear tarjeta"}
             </button>
+            {!existing && <SetupHelp />}
           </div>
         </div>
       </div>

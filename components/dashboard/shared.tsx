@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { whatsappLink } from "@/lib/contact";
 
 // Small presentational pieces and date formatters shared across the dashboard's
 // tabs and modals. Split out of app/dashboard/page.tsx, which had grown past 3k
@@ -52,6 +53,15 @@ export function DetailRow({ label, value }: { label: string; value: ReactNode })
       <span className="muted">{label}</span>
       <span style={{ fontWeight: 600, textAlign: "right" }}>{value}</span>
     </div>
+  );
+}
+
+// Plans are activated over WhatsApp; `text` says which feature the owner wants.
+export function UpgradeButton({ text }: { text: string }) {
+  return (
+    <a className="btn btn-primary" href={whatsappLink(text)} target="_blank" rel="noopener noreferrer" style={{ width: "auto", marginTop: 10 }}>
+      Mejorar mi plan
+    </a>
   );
 }
 

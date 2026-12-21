@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Lock } from "lucide-react";
 import { authedFetch } from "@/lib/clientApi";
 import { ConfirmBar } from "@/components/ConfirmBar";
+import { UpgradeButton } from "@/components/dashboard/shared";
 import { SEGMENTS, inSegment, type Segment } from "@/lib/segments";
 import type { Business, CustomerCard, LoyaltyCard } from "@/lib/types";
 import type { PlanInfo } from "@/lib/plans";
@@ -312,6 +313,7 @@ export function ComunicacionTab({ business, planInfo, customers, cards, onChange
           <span className="muted" style={{ fontSize: 13, maxWidth: 320 }}>
             Mejora al plan Café o Negocio para enviar promociones, recordatorios y avisos a todos tus caseros.
           </span>
+          <UpgradeButton text="Hola, quiero mejorar mi plan de SoyCasero para enviar mensajes a mis caseros." />
         </div>
       )}
     </div>
