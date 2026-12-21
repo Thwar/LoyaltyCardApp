@@ -482,6 +482,15 @@ export default function Home() {
             Política de Privacidad
           </a>
         </p>
+        <p className="muted" style={{ margin: "8px 0 0" }}>
+          <a href="https://www.facebook.com/SoyCasero" target="_blank" rel="noopener noreferrer" style={{ color: "var(--text-secondary)" }}>
+            Facebook
+          </a>
+          {" · "}
+          <a href="https://www.instagram.com/soycasero.bo/" target="_blank" rel="noopener noreferrer" style={{ color: "var(--text-secondary)" }}>
+            Instagram
+          </a>
+        </p>
       </footer>
 
       <WhatsAppButton />
