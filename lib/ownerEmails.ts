@@ -1,5 +1,5 @@
 import "server-only";
-import { SITE, esc, emailLayout } from "./email";
+import { SITE, SOCIAL_TEXT, esc, emailLayout } from "./email";
 import type { NudgeStage } from "./ownerEmailRules";
 
 // Owner emails: nudges for owners stuck at a step, and the weekly summary.
@@ -8,7 +8,7 @@ import type { NudgeStage } from "./ownerEmailRules";
 type Rendered = { subject: string; html: string; text: string };
 
 const FOOTER_NOTE = `Recibes estos correos porque tienes una cuenta en SoyCasero. Puedes desactivarlos en <a href="${SITE}/account" style="color:#7f8c8d;">Mi cuenta</a>.`;
-const FOOTER_TEXT = `Recibes estos correos porque tienes una cuenta en SoyCasero. Puedes desactivarlos en ${SITE}/account`;
+const FOOTER_TEXT = `${SOCIAL_TEXT}\n\nRecibes estos correos porque tienes una cuenta en SoyCasero. Puedes desactivarlos en ${SITE}/account`;
 
 function hello(ownerName?: string): string {
   const first = (ownerName || "").trim().split(/\s+/)[0];
