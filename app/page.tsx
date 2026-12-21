@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
-import { Wallet, QrCode, Bell, Megaphone, Repeat, TrendingUp, UserPlus, Hand, Eye, Check, X, ArrowRight } from "lucide-react";
+import { QrCode, Bell, Megaphone, Repeat, TrendingUp, UserPlus, Hand, Eye, Check, X, ArrowRight } from "lucide-react";
 import { CardPreview } from "@/components/CardPreview";
 import { NotificationsDemo, StatsDemo } from "@/components/HomeShowcase";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
@@ -148,9 +148,13 @@ export default function Home() {
                 ¿Ya tienes cuenta? Entrar
               </Link>
             </p>
-            <p style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 600, margin: "18px 0 0" }}>
-              <Wallet size={19} aria-hidden /> Funciona con Apple Wallet y Google Wallet
-            </p>
+            <p style={{ fontSize: 14, fontWeight: 600, margin: "20px 0 8px" }}>Funciona con</p>
+            <div className="cta-row" style={{ marginTop: 0 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/apple-wallet.png?v=2" alt="Apple Wallet" style={{ height: 44, width: "auto" }} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/goole-wallet.svg?v=2" alt="Google Wallet" style={{ height: 44, width: "auto" }} />
+            </div>
           </div>
 
           <div className="hero-right">
