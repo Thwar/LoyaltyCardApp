@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getLoyaltyCard, getBusinessById, countClients } from "@/lib/serverData";
 import { effectivePlan } from "@/lib/plans";
 import { logoVersion } from "@/lib/logo";
+import { birthdayStamps } from "@/lib/birthdayRules";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,6 +43,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ loyaltyCardId:
           textColor: card.textColor || "#FFFFFF",
           stampShape: card.stampShape || "circle",
           referralsEnabled: card.referralsEnabled !== false, // success screen's "Invita y gana" box
+          birthdayGift: card.birthdayGift !== false, // join form asks for the birthday only when there's a gift
+          birthdayStamps: birthdayStamps(card),
           // A URL, not the base64 bytes. Inlining logoPng made this response ~85KB,
           // of which >99% was the logo, re-downloaded on every scan. The /logo route
           // serves the same image with immutable caching, and the browser fetches it

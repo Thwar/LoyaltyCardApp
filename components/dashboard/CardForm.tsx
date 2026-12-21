@@ -6,6 +6,7 @@ import { CardPreview } from "@/components/CardPreview";
 import { normalizeHex, fileToResizedPng } from "@/components/dashboard/shared";
 import { CARD_COLOR_CHOICES, CARD_DEFAULTS, COOLDOWN_CHOICES } from "@/lib/theme";
 import { ALMOST_AFTER_DAYS, COME_BACK_AFTER_DAYS, DEFAULT_MISS_YOU_DAYS, MISS_YOU_CHOICES } from "@/lib/reminderRules";
+import { BIRTHDAY_STAMP_CHOICES, birthdayStamps as savedBirthdayStamps } from "@/lib/birthdayRules";
 import { STAMP_SHAPES, STAMP_ICONS } from "@/lib/stampShapes";
 import { NOTIF_DEFAULTS } from "@/lib/notifications";
 import type { BarcodeType, LoyaltyCard, StampShape } from "@/lib/types";
@@ -78,6 +79,8 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
     existing ? existing.stampCooldownHours ?? 0 : CARD_DEFAULTS.DEFAULT_COOLDOWN_HOURS,
   );
   const [referralsEnabled, setReferralsEnabled] = useState(existing?.referralsEnabled !== false);
+  const [birthdayGift, setBirthdayGift] = useState(existing?.birthdayGift !== false);
+  const [birthdayStamps, setBirthdayStamps] = useState(savedBirthdayStamps(existing || {}));
   const [formTab, setFormTab] = useState<"tarjeta" | "notificaciones">("tarjeta");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -101,6 +104,8 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
         missYouDays,
         stampCooldownHours,
         referralsEnabled,
+        birthdayGift,
+        birthdayStamps,
         cardColor,
         textColor,
         stampShape,
@@ -220,6 +225,35 @@ export function CardForm({ existing, businessName, planInfo, onSaved }: { existi
                 Muestra en la tarjeta un link para que tus caseros inviten a sus amigos: cuando un amigo se une y recibe su
                 primer sello, quien lo invitó gana un sello. Desactívalo si no quieres regalar sellos por invitaciones; el link
                 desaparece de las tarjetas que ya están en los celulares.
+              </p>
+            </div>
+
+            <div className="field">
+              <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={birthdayGift}
+                  onChange={(e) => setBirthdayGift(e.target.checked)}
+                  style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 auto" }}
+                />
+                <span>Regalo de cumpleaños 🎂</span>
+              </label>
+              {birthdayGift && (
+                <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 8 }}>
+                  <span style={{ fontSize: 14 }}>Regalar</span>
+                  <select className="input" style={{ width: "auto" }} value={birthdayStamps} onChange={(e) => setBirthdayStamps(Number(e.target.value))}>
+                    {BIRTHDAY_STAMP_CHOICES.map((n) => (
+                      <option key={n} value={n}>
+                        {n} sello{n > 1 ? "s" : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <span style={{ fontSize: 14 }}>en su cumpleaños</span>
+                </div>
+              )}
+              <p className="muted" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.45 }}>
+                Al unirse a tu tarjeta, el casero puede anotar su cumpleaños (opcional). Ese día le sumamos los sellos y le llega un
+                «¡Feliz cumpleaños!» a su celular, sin que hagas nada. Una vez al año. Disponible en todos los planes.
               </p>
             </div>
 

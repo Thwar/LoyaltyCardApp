@@ -49,6 +49,7 @@ export async function GET(req: Request) {
         if (!(showContact && c.marketingConsent === true)) {
           delete c.customerEmail;
           delete c.customerPhone;
+          delete c.birthday;
         }
         return c;
       })

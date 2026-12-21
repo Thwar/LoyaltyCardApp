@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
 import { authenticate } from "@/lib/serverAuth";
 import { adminDb, adminAuth } from "@/lib/firebaseAdmin";
 import { COLLECTIONS, type Member } from "@/lib/types";
@@ -48,7 +49,7 @@ export async function DELETE(req: Request) {
         const batch = adminDb().batch();
         custs.docs
           .slice(i, i + 400)
-          .forEach((d) => batch.update(d.ref, { customerName: "", customerEmail: "", customerPhone: "" }));
+          .forEach((d) => batch.update(d.ref, { customerName: "", customerEmail: "", customerPhone: "", birthday: FieldValue.delete() }));
         await batch.commit();
       }
 

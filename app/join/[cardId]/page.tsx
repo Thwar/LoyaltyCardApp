@@ -16,7 +16,14 @@ interface PublicCard {
   stampShape?: StampShape;
   logoUrl?: string | null;
   referralsEnabled?: boolean;
+  birthdayGift?: boolean;
+  birthdayStamps?: number;
 }
+
+const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const pad2 = (n: number) => String(n).padStart(2, "0");
+// Feb has 29 so a Feb 29 birthday can be picked; no month chosen yet = 31.
+const daysIn = (month: number) => (month === 2 ? 29 : [4, 6, 9, 11].includes(month) ? 30 : 31);
 
 interface EnrollResult {
   cardCode: string;
@@ -41,6 +48,8 @@ export default function JoinPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [bDay, setBDay] = useState(0); // 0 = not chosen
+  const [bMonth, setBMonth] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [consent, setConsent] = useState(false);
   const [formErr, setFormErr] = useState("");
@@ -84,11 +93,13 @@ export default function JoinPage() {
     setFormErr("");
     if (!name.trim()) return setFormErr("Tu nombre es obligatorio.");
     if (!email.trim()) return setFormErr("Tu correo electrónico es obligatorio.");
+    if (!bDay !== !bMonth) return setFormErr("Elige el día y el mes de tu cumpleaños, o deja los dos vacíos.");
+    const birthday = bDay && bMonth ? `${pad2(bMonth)}-${pad2(bDay)}` : undefined;
     setSubmitting(true);
     const res = await fetch("/api/enroll", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ loyaltyCardId: cardId, name: name.trim(), email: email.trim(), phone: phone.trim(), marketingConsent: consent, ref: refId }),
+      body: JSON.stringify({ loyaltyCardId: cardId, name: name.trim(), email: email.trim(), phone: phone.trim(), birthday, marketingConsent: consent, ref: refId }),
     });
     const json = await res.json();
     setSubmitting(false);
@@ -257,6 +268,41 @@ export default function JoinPage() {
           <label>Teléfono (opcional)</label>
           <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
+        {card.birthdayGift && (
+          <div className="field">
+            <label>🎂 Tu cumpleaños (opcional)</label>
+            <div className="row" style={{ gap: 8 }}>
+              <select className="input" value={bDay} onChange={(e) => setBDay(Number(e.target.value))} aria-label="Día" style={{ flex: "0 0 96px" }}>
+                <option value={0}>Día</option>
+                {Array.from({ length: daysIn(bMonth) }, (_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="input"
+                value={bMonth}
+                onChange={(e) => {
+                  const m = Number(e.target.value);
+                  setBMonth(m);
+                  if (bDay > daysIn(m)) setBDay(daysIn(m));
+                }}
+                aria-label="Mes"
+              >
+                <option value={0}>Mes</option>
+                {MONTHS.map((m, i) => (
+                  <option key={m} value={i + 1}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="muted" style={{ fontSize: 13, marginTop: 6 }}>
+              En tu cumpleaños te regalamos {(card.birthdayStamps || 1) === 1 ? "1 sello" : `${card.birthdayStamps} sellos`}.
+            </p>
+          </div>
+        )}
         <label style={{ display: "flex", gap: 9, alignItems: "flex-start", cursor: "pointer", margin: "4px 0" }}>
           <input
             type="checkbox"

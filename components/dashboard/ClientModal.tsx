@@ -13,6 +13,7 @@ export interface Client {
   name: string;
   email?: string;
   phone?: string;
+  birthday?: string; // "MM-DD"
   consent: boolean;
   createdAt?: number;
   lastStampDate?: number;
@@ -35,11 +36,19 @@ export function groupClients(memberships: CustomerCard[]): Client[] {
     if (m.customerName && cl.name === "Casero") cl.name = m.customerName;
     if (!cl.email && m.customerEmail) cl.email = m.customerEmail;
     if (!cl.phone && m.customerPhone) cl.phone = m.customerPhone;
+    if (!cl.birthday && m.birthday) cl.birthday = m.birthday;
     if (m.marketingConsent === true) cl.consent = true;
     if (m.createdAt && (cl.createdAt == null || m.createdAt < cl.createdAt)) cl.createdAt = m.createdAt;
     if (m.lastStampDate && (cl.lastStampDate == null || m.lastStampDate > cl.lastStampDate)) cl.lastStampDate = m.lastStampDate;
   }
   return [...map.values()];
+}
+
+// "03-15" → "15 de marzo"
+function fmtBirthday(mmdd: string): string {
+  const [m, d] = mmdd.split("-").map(Number);
+  const month = new Date(Date.UTC(2000, m - 1, 1)).toLocaleString("es", { month: "long", timeZone: "UTC" });
+  return `${d} de ${month}`;
 }
 
 export function ClientModal({
@@ -146,6 +155,7 @@ export function ClientModal({
               <div className="detail-list">
                 <DetailRow label="Correo" value={client.email || "—"} />
                 <DetailRow label="Teléfono" value={client.phone || "No proporcionado"} />
+                <DetailRow label="Cumpleaños" value={client.birthday ? fmtBirthday(client.birthday) : "No proporcionado"} />
               </div>
             ) : (
               <div

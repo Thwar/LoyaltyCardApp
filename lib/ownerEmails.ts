@@ -1,5 +1,6 @@
 import "server-only";
 import { SITE, SOCIAL_TEXT, esc, emailLayout } from "./email";
+import { WHATSAPP_DISPLAY, whatsappLink } from "./whatsapp";
 import type { NudgeStage } from "./ownerEmailRules";
 
 // Owner emails: nudges for owners stuck at a step, and the weekly summary.
@@ -152,6 +153,7 @@ export function renderWeeklySummary(s: WeeklyStats): Rendered {
 // ---------- Welcome email: sent once, right after an owner signs up ----------
 
 const RED = "#e53935";
+const SETUP_HELP_TEXT = "Hola, acabo de crear mi cuenta en SoyCasero y quiero asesoramiento para empezar.";
 const h2 = (t: string) => `<h2 style="margin:4px 0 6px;font-size:21px;line-height:1.25;font-weight:800;color:#2c3e50;">${t}</h2>`;
 const kicker = (t: string) => `<div style="margin:30px 0 0;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${RED};">${t}</div>`;
 // A centered picture; `w` is its display width in px (files are 2x for sharp screens).
@@ -207,7 +209,7 @@ export function renderWelcome(opts: { ownerName?: string; businessName?: string 
       feature("⏰", "Recordatorios automáticos", "Si no vuelve, le recordamos su tarjeta. Tú no haces nada.", "r") +
       `</tr><tr>` +
       feature("🤝", "Programa de referidos", "Tus clientes invitan a sus amigos y ganan un sello.", "l") +
-      feature("📱", "Sin apps", "Funciona en iPhone y Android, con Apple Wallet y Google Wallet.", "r") +
+      feature("🎂", "Regalo de cumpleaños", "En su cumpleaños le sumamos sellos de regalo y le llega un saludo.", "r") +
       `</tr></table>`,
     pic(img("bienvenida-avisos.jpg"), "Notificaciones de SoyCasero en el celular", 300, "Así le llegan los avisos a tus clientes."),
 
@@ -233,6 +235,10 @@ export function renderWelcome(opts: { ownerName?: string; businessName?: string 
 
     kicker("Un consejo"),
     tip("💬 <strong>Ofrécela al cobrar.</strong> Lo que mejor funciona es decir:<br>«¿Quieres tu tarjeta de sellos? Escanea este QR: es gratis, se guarda en tu celular y ya te regalo el primer sello.»"),
+
+    kicker("¿Te ayudamos?"),
+    h2("Asesoramiento gratis"),
+    p(`No tienes que hacerlo solo. Te ayudamos a elegir el premio, crear tu tarjeta y dejar tu cartel listo para el mostrador. Escríbenos por <a href="${whatsappLink(SETUP_HELP_TEXT)}" style="color:${RED};font-weight:700;text-decoration:none;">WhatsApp al ${WHATSAPP_DISPLAY}</a> o responde este correo.`),
   ].join("\n");
 
   const html = emailLayout({
@@ -258,7 +264,7 @@ export function renderWelcome(opts: { ownerName?: string; businessName?: string 
     "- Avisos al instante: bienvenida, nuevo sello y tarjeta completa.",
     "- Recordatorios automáticos si tu cliente no vuelve.",
     "- Programa de referidos: tus clientes invitan amigos y ganan un sello.",
-    "- Sin apps: iPhone y Android, Apple Wallet y Google Wallet.",
+    "- Regalo de cumpleaños: le sumamos sellos de regalo y le llega un saludo.",
     "",
     "RECORDATORIO POR UBICACIÓN",
     "Agrega la ubicación de tu local y, cuando un casero con iPhone pase cerca, su tarjeta aparecerá en la pantalla de bloqueo con un recordatorio como «Te faltan 2 sellos para tu premio».",
@@ -270,6 +276,9 @@ export function renderWelcome(opts: { ownerName?: string; businessName?: string 
     "- Negocio (Bs 249/mes): hasta 3 tarjetas, mensajes por segmento, membresías VIP, cajeros.",
     "",
     "Consejo: ofrécela al cobrar. «¿Quieres tu tarjeta de sellos? Escanea este QR: es gratis, se guarda en tu celular y ya te regalo el primer sello.»",
+    "",
+    `ASESORAMIENTO GRATIS`,
+    `No tienes que hacerlo solo: te ayudamos a elegir el premio, crear tu tarjeta y dejar tu cartel listo. Escríbenos por WhatsApp al ${WHATSAPP_DISPLAY} (${whatsappLink(SETUP_HELP_TEXT)}) o responde este correo.`,
     "",
     `Crear mi tarjeta: ${SITE}/dashboard`,
     "",

@@ -46,7 +46,7 @@ export async function GET(req: Request) {
     .map((d) => ({ id: d.id, ...(d.data() as Omit<CustomerCard, "id">) }))
     .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-  const header = ["Nombre", "Correo", "Teléfono", "Código", "Sellos", "Recompensas canjeadas", "Tarjeta", "Cliente desde", "Última visita", "Consentimiento marketing"];
+  const header = ["Nombre", "Correo", "Teléfono", "Cumpleaños (DD/MM)", "Código", "Sellos", "Recompensas canjeadas", "Tarjeta", "Cliente desde", "Última visita", "Consentimiento marketing"];
   const lines = [header.join(",")];
   for (const r of rows) {
     // Contact details only for customers who opted in — same rule /api/business/me
@@ -57,6 +57,7 @@ export async function GET(req: Request) {
         r.customerName,
         consented ? r.customerEmail : "",
         consented ? r.customerPhone : "",
+        consented && r.birthday ? r.birthday.split("-").reverse().join("/") : "",
         r.cardCode,
         r.currentStamps ?? 0,
         r.rewardsRedeemed ?? 0,
