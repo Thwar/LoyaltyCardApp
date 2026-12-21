@@ -8,6 +8,7 @@ import { generateUniqueCardCode } from "@/lib/cardCode";
 import { walletConfigured, issuePass } from "@/lib/googleWallet";
 import { appleConfigured, passDownloadUrl } from "@/lib/appleWallet";
 import { effectivePlan } from "@/lib/plans";
+import { passContext } from "@/lib/customerPass";
 import { allowRequest, clientIp } from "@/lib/rateLimit";
 import { nameMatches } from "@/lib/identity";
 import { parseBirthday } from "@/lib/birthdayRules";
@@ -27,8 +28,8 @@ async function cardResponse(ref: DocumentReference, customer: CustomerCard, card
   const applePassUrl = appleConfigured() ? passDownloadUrl(customer.id) : null;
   if (walletConfigured()) {
     try {
-      const cardForPass = { ...card, logoPng: card.logoPng || business?.logoPng };
-      const issued = await issuePass(customer, cardForPass, business?.description, business ? effectivePlan(business).removeBranding : false);
+      const ctx = passContext(card, business);
+      const issued = await issuePass(customer, ctx.card, ctx.description, ctx.hideBranding);
       saveUrl = issued.saveUrl;
       if (!customer.googleObjectId) await ref.update({ googleObjectId: issued.objectId });
     } catch (we) {

@@ -31,3 +31,13 @@ export async function requireAdmin(req: Request): Promise<AdminOk | AdminErr> {
   }
   return { ok: true, uid: session.uid, email: session.email! };
 }
+
+// Cron routes: Vercel sends "Authorization: Bearer $CRON_SECRET". Without the secret
+// configured nothing runs (fail-closed). Returns the 401 response, or null if allowed.
+export function rejectNonCron(req: Request): NextResponse | null {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: "No autorizado." }, { status: 401 });
+  }
+  return null;
+}

@@ -3,10 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "./firebaseAdmin";
 import { COLLECTIONS, type CustomerCard, type LoyaltyCard } from "./types";
 import { getBusinessById } from "./serverData";
-import { walletConfigured, syncLoyaltyObject } from "./googleWallet";
-import { appleConfigured } from "./appleWallet";
-import { sendApplePassPush } from "./apns";
-import { effectivePlan } from "./plans";
+import { notifyCustomerPass } from "./customerPass";
 
 // Give the referrer one stamp — called when the customer THEY referred earns their
 // first real (business-added) stamp. This is what prevents bogus-email farming:
@@ -36,21 +33,5 @@ export async function awardReferralStamp(referrerId: string, card: LoyaltyCard, 
   });
 
   const business = await getBusinessById(card.businessId);
-  if (walletConfigured() && ref.googleObjectId) {
-    try {
-      const updated: CustomerCard = { ...ref, id: snap.id, currentStamps: next };
-      const cardForPass = { ...card, logoPng: card.logoPng || business?.logoPng };
-      await syncLoyaltyObject(updated, cardForPass, referralMessage, business?.description, business ? effectivePlan(business).removeBranding : false, true);
-    } catch (e) {
-      console.error("[referral] google:", e);
-    }
-  }
-  if (appleConfigured()) {
-    try {
-      const regs = await cardsCol.firestore.collection(COLLECTIONS.APPLE_REGISTRATIONS).where("serialNumber", "==", snap.id).get();
-      await sendApplePassPush(regs.docs.map((d) => d.data().pushToken as string));
-    } catch (e) {
-      console.error("[referral] apple:", e);
-    }
-  }
+  await notifyCustomerPass({ ...ref, id: snap.id, currentStamps: next }, card, business, { message: referralMessage, notify: true });
 }

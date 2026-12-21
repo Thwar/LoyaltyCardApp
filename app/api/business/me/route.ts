@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { authenticate } from "@/lib/serverAuth";
 import { adminDb } from "@/lib/firebaseAdmin";
 import { COLLECTIONS, type Business, type CustomerCard } from "@/lib/types";
-import { getBusinessByOwner, getLoyaltyCardsByBusiness, getStaffByUid, getBusinessById } from "@/lib/serverData";
+import { getBusinessForUser, getLoyaltyCardsByBusiness } from "@/lib/serverData";
 import { walletConfigured } from "@/lib/googleWallet";
 import { effectivePlan } from "@/lib/plans";
 
@@ -16,30 +16,21 @@ export async function GET(req: Request) {
     if (!session.ok) return NextResponse.json({ error: session.reason }, { status: session.status });
 
     // Resolve the business for the owner OR a cajero (cashier) login.
-    let business = await getBusinessByOwner(session.uid);
-    let role: "owner" | "cajero" = "owner";
-    let staffName: string | undefined;
-    if (!business) {
-      const staff = await getStaffByUid(session.uid);
-      if (!staff) return NextResponse.json({ business: null, walletConfigured: walletConfigured() });
-      business = await getBusinessById(staff.businessId);
-      role = "cajero";
-      staffName = staff.name;
-      if (!business) return NextResponse.json({ business: null, walletConfigured: walletConfigured() });
-    }
+    const resolved = await getBusinessForUser(session.uid);
+    if (!resolved) return NextResponse.json({ business: null, walletConfigured: walletConfigured() });
+    const { business, role } = resolved;
+    const staffName = resolved.staff?.name;
 
-    const cards = await getLoyaltyCardsByBusiness(business.id);
+    // Cards and customers are independent reads: fetched together.
+    // Customers are unbounded on purpose. There is no orderBy here, so a .limit()
+    // returned an arbitrary slice by document id (auto-ids are random) — the dashboard
+    // list, the client count and every analytics tile were silently computed from a sample.
+    const [cards, snap] = await Promise.all([
+      getLoyaltyCardsByBusiness(business.id),
+      adminDb().collection(COLLECTIONS.CUSTOMER_CARDS).where("businessId", "==", business.id).get(),
+    ]);
     const card = cards[0] ?? null; // primary card (current UI); cards[] is the multi-card foundation
     const liveCardIds = new Set(cards.map((c) => c.id)); // excludes soft-deleted cards
-
-    // Unbounded on purpose. There is no orderBy here, so a .limit() returned an
-    // arbitrary slice by document id (auto-ids are random) — the dashboard list, the
-    // client count and every analytics tile were silently computed from a sample.
-    // Every other server read of this collection is already unbounded.
-    const snap = await adminDb()
-      .collection(COLLECTIONS.CUSTOMER_CARDS)
-      .where("businessId", "==", business.id)
-      .get();
     // Contact (email/phone) is for the OWNER only, and only on a paid plan with the
     // customer's marketing consent. Cajeros never see contact. Stripped server-side.
     const showContact = role === "owner" && effectivePlan(business).paid;

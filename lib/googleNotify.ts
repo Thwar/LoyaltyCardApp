@@ -3,7 +3,7 @@ import { adminDb } from "./firebaseAdmin";
 import { COLLECTIONS, type CustomerCard, type LoyaltyCard } from "./types";
 import { walletConfigured, syncLoyaltyClass, syncLoyaltyObject } from "./googleWallet";
 import { getLoyaltyCardsByBusiness, getLoyaltyCard, getBusinessById } from "./serverData";
-import { effectivePlan } from "./plans";
+import { businessPassInfo, passContext } from "./customerPass";
 
 const CHUNK = 15;
 
@@ -22,8 +22,8 @@ export async function syncAllGooglePasses(businessId: string, cardId?: string): 
   if (!walletConfigured()) return;
   try {
     const business = await getBusinessById(businessId);
-    const hideBranding = business ? effectivePlan(business).removeBranding : false;
-    const withLogo = (c: LoyaltyCard) => ({ ...c, logoPng: c.logoPng || business?.logoPng });
+    const { description, hideBranding } = businessPassInfo(business);
+    const withLogo = (c: LoyaltyCard) => passContext(c, business).card;
 
     const cardMap = new Map<string, LoyaltyCard>();
     for (const c of await getLoyaltyCardsByBusiness(businessId)) cardMap.set(c.id, withLogo(c));
@@ -55,7 +55,7 @@ export async function syncAllGooglePasses(businessId: string, cardId?: string): 
     for (let i = 0; i < pending.length; i += CHUNK) {
       await Promise.all(
         pending.slice(i, i + CHUNK).map((c) =>
-          syncLoyaltyObject(c, cardMap.get(c.loyaltyCardId)!, undefined, business?.description, hideBranding).catch((e) =>
+          syncLoyaltyObject(c, cardMap.get(c.loyaltyCardId)!, undefined, description, hideBranding).catch((e) =>
             console.error("[google sync] object error:", c.id, e)
           )
         )

@@ -18,13 +18,14 @@ export async function getStaffByUid(uid: string): Promise<Staff | null> {
 }
 
 // Resolve the business for a logged-in user, whether they're the owner or a cajero.
-export async function getBusinessForUser(uid: string): Promise<{ business: Business; role: "owner" | "cajero" } | null> {
-  const owned = await getBusinessByOwner(uid);
+// Both lookups run together: cajeros (who do most of the stamping) used to wait for
+// the owner query to come back empty before their own lookup started.
+export async function getBusinessForUser(uid: string): Promise<{ business: Business; role: "owner" | "cajero"; staff?: Staff } | null> {
+  const [owned, staff] = await Promise.all([getBusinessByOwner(uid), getStaffByUid(uid)]);
   if (owned) return { business: owned, role: "owner" };
-  const staff = await getStaffByUid(uid);
   if (staff) {
     const business = await getBusinessById(staff.businessId);
-    if (business) return { business, role: "cajero" };
+    if (business) return { business, role: "cajero", staff };
   }
   return null;
 }
@@ -85,7 +86,7 @@ export async function getLoyaltyCardsByBusiness(businessId: string): Promise<Loy
 // cards, so the enroll hot path doesn't pay for the same query twice.
 export async function countClients(businessId: string, liveCardIds?: Set<string>): Promise<number> {
   const live = liveCardIds ?? new Set((await getLoyaltyCardsByBusiness(businessId)).map((c) => c.id));
-  const snap = await adminDb().collection(COLLECTIONS.CUSTOMER_CARDS).where("businessId", "==", businessId).get();
+  const snap = await adminDb().collection(COLLECTIONS.CUSTOMER_CARDS).where("businessId", "==", businessId).select("customerId", "loyaltyCardId").get();
   const ids = new Set(
     snap.docs
       .filter((d) => live.has(d.data().loyaltyCardId as string))
